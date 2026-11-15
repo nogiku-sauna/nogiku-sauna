@@ -730,6 +730,27 @@ function loadAnalyticsRows() {
       return o;
     });
   } catch (e) {}
+  return applyBookingEdits(rows);
+}
+// ---- 予約の変更（2026-11追加） ----
+//   管理画面で利用日・時刻・部屋・プラン・人数・金額を直すと、「⑦予約変更」の行を足す（元の行は消さない）
+//   読み込むときに、その予約の一番新しい「⑦予約変更」を元の③決済完了の行に当てる。「⑦変更を戻す」なら元のまま
+//   Squareのカレンダーは変わらない（Squareで別に直す）
+const EDIT_FIELDS = ['予約日', '予約時刻', 'プラン', '部屋', '人数', '金額', '曜日区分'];
+function applyBookingEdits(rows) {
+  const last = {};
+  rows.forEach(r => {
+    if ((r['段階'] === '⑦予約変更' || r['段階'] === '⑦変更を戻す') && r['セッションID']) last[r['セッションID']] = r;
+  });
+  rows.forEach(r => {
+    if (r['段階'] !== '③決済完了' || !r['セッションID']) return;
+    const e = last[r['セッションID']];
+    if (!e || e['段階'] !== '⑦予約変更') return;
+    const orig = {};
+    EDIT_FIELDS.forEach(f => { orig[f] = r[f]; if (e[f] !== undefined && e[f] !== '') r[f] = e[f]; });
+    r._orig = orig;
+    r._editedAt = e['記録日時(JST)'] || '';
+  });
   return rows;
 }
 function escHtml(v) {
@@ -1186,6 +1207,9 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
     refund_ok: ['ok', '一部返金を記録しました。'],
     refund_ng: ['ng', '一部返金を記録できませんでした。返金した金額を確認してください。'],
     cal_ok: ['ok', '休館日・売り止めを更新しました。'],
+    edit_ok: ['ok', '予約の内容を変更しました。日にちや時刻を変えた場合は、Squareのカレンダーも直してください。'],
+    edit_undo: ['ok', '予約を最初の内容に戻しました。'],
+    edit_ng: ['ng', '予約の内容を変更できませんでした。入力内容を確認してください。'],
     cal_ng: ['ng', '休館日・売り止めを更新できませんでした。']
   };
   const flash = MSGS[msg];
@@ -1294,7 +1318,9 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
         + '<a class="uncancel-link" href="/confirm-cancel?id=' + idq + '">（返金額を直す）</a><br>'
         + '<a class="uncancel-link" href="/confirm-uncancel?id=' + idq + '">（キャンセルを取り消す）</a>';
     }
-    return '<a class="cancel-link" href="/confirm-cancel?id=' + idq + '">キャンセルにする</a><br>'
+    return (r._editedAt ? '<span class="badge tmr">変更あり</span><br>' : '')
+      + '<a class="edit-link" href="/confirm-edit?id=' + idq + '">編集</a><br>'
+      + '<a class="cancel-link" href="/confirm-cancel?id=' + idq + '">キャンセルにする</a><br>'
       + '<a class="uncancel-link" href="/confirm-refund?id=' + idq + '">' + (partialOf(r) ? '（一部返金を直す）' : '（一部返金を記録）') + '</a>';
   };
   const SHOW_FIRST = 20;   // 長い一覧は最初に20件だけ出し、残りは「もっと見る」で出す
@@ -1516,6 +1542,8 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
   .stage.s④{background:#f3e6e6;color:#a33;}
   .stage.s⑤{background:#eef0e0;color:#5b6b1f;}
   .stage.s⑥{background:#f3e6e6;color:#a33;}
+  .stage.s⑦{background:#e6eef3;color:#2d5f7d;}
+  .edit-link{display:inline-block;font-weight:800;font-size:12.5px;color:#2d5f7d;text-decoration:none;border:1px solid #b9cfdc;border-radius:100px;padding:2px 12px;margin-bottom:3px;background:#fff;}
   .rf{color:#a33;font-size:12px;}
   .kpi .note{font-size:11px;color:var(--sub);line-height:1.5;margin-top:2px;}
   .flash{border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:13.5px;font-weight:700;}
@@ -1919,7 +1947,7 @@ const server = http.createServer((req, res) => {
   const ADMIN_KEY = config.ADMIN_KEY || '';
   const CLOSED_PATHS = ['/setup', '/inspect', '/cancel-booking', '/complete-orders', '/paylink', '/availability', '/quote'];
   const SECRET_PATHS = ['/notifications', '/failures', '/dashboard', '/confirm-cancel', '/do-cancel', '/confirm-uncancel', '/do-uncancel',
-    '/analytics', '/analytics.csv', '/add-phone', '/add-extra', '/cancel-extra', '/confirm-refund', '/do-refund', '/set-calendar'];
+    '/analytics', '/analytics.csv', '/add-phone', '/add-extra', '/cancel-extra', '/confirm-refund', '/do-refund', '/set-calendar', '/confirm-edit', '/do-edit', '/undo-edit'];
   function notFound() {
     res.statusCode = 404;
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -2231,6 +2259,7 @@ const server = http.createServer((req, res) => {
         return o;
       });
     } catch (e) {}
+    rows = applyBookingEdits(rows);   // 管理画面で直した予約の内容を当てる
     // キャンセル状態などは期間に関係なく「全部の記録」から判定するため、絞り込む前の一覧を残しておく
     rows.forEach(r => { if (r['流入元']) r['流入元'] = normSrc(r['流入元']); });   // これまでの記録も表示ではまとめる
     const allRows = rows;
@@ -2426,6 +2455,99 @@ const server = http.createServer((req, res) => {
           target['新規/リピーター'] || '', target['流入元'] || '', target['何日前'] || '', target['端末'] || ''],
           { '市区町村': target['市区町村'] || '', '支払い方法': target['支払い方法'] || '', '返金額': String(refund) });
         msg = 'cancel_ok';
+      }
+    }
+    res.statusCode = 302;
+    res.setHeader('Location', '/dashboard?key=' + encodeURIComponent(key) + '&msg=' + msg);
+    res.end();
+    return;
+  }
+
+  // ---- 予約の編集：入力画面（2026-11追加） ----
+  if (url === '/confirm-edit' && req.method === 'GET') {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    const q = new URLSearchParams(req.url.split('?')[1] || '');
+    const id = q.get('id') || '';
+    const key = q.get('key') || '';
+    const keyQS = 'key=' + encodeURIComponent(key);
+    const rows = loadAnalyticsRows();
+    const t = rows.find(r => r['セッションID'] === id && r['段階'] === '③決済完了');
+    if (!t) { res.end(simpleConfirmPage('見つかりませんでした', '<p>対象の予約データが見つかりませんでした。</p>', '', '', '/dashboard?' + keyQS)); return; }
+    const hist = rows.filter(r => r['セッションID'] === id && (r['段階'] === '⑦予約変更' || r['段階'] === '⑦変更を戻す'));
+    const o = t._orig || t;
+    const date = (t['予約日'] || '').slice(0, 10).replace(/\//g, '-');
+    const time = (t['予約時刻'] || '').slice(0, 5).padStart(5, '0');
+    const opt = (list, cur) => Array.from(new Set(list.concat(cur ? [cur] : []))).map(v => '<option' + (v === cur ? ' selected' : '') + '>' + escHtml(v) + '</option>').join('');
+    const line = r => escHtml(r['予約日']) + ' ' + escHtml(r['予約時刻']) + '　' + escHtml(r['プラン']) + ' ' + escHtml(r['部屋']) + '　' + escHtml(r['人数']) + '名　¥' + (parseInt(r['金額'] || '0', 10) || 0).toLocaleString();
+    res.end(`<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>予約の編集 - NOGIKU 予約データ</title>
+<style>
+  body{margin:0;background:#efe8d4;color:#2b2620;font-family:"Hiragino Sans","Yu Gothic",-apple-system,sans-serif;line-height:1.8;}
+  .wrap{max-width:520px;margin:40px auto;padding:0 16px;}
+  .card{background:#fff;border:1px solid #d9cfae;border-radius:16px;padding:24px 20px;}
+  h1{font-size:18px;margin:0 0 12px;}
+  p{font-size:13.5px;margin:0 0 10px;}
+  .now{background:#f6f1e3;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:16px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:#83795f;gap:4px;}
+  input,select{padding:9px 10px;border:1px solid #d9cfae;border-radius:8px;font-size:16px;font-family:inherit;color:#2b2620;background:#fff;}
+  .btn{display:inline-block;padding:11px 22px;border-radius:100px;text-decoration:none;font-weight:800;font-size:14px;margin:16px 8px 0 0;border:none;cursor:pointer;font-family:inherit;}
+  .btn.go{background:#2d5f7d;color:#fff;} .btn.back{background:#fff;color:#2b2620;border:1px solid #d9cfae;}
+  .note{font-size:12px;color:#a33;margin-top:14px;}
+  .hist{font-size:12px;color:#83795f;margin-top:18px;border-top:1px dashed #d9cfae;padding-top:10px;}
+  .undo{color:#a33;font-weight:700;}
+</style></head>
+<body><div class="wrap"><div class="card">
+  <h1>予約の編集</h1>
+  <div class="now">今の内容：${line(t)}${t._editedAt ? '<br>最初の内容：' + line(Object.assign({}, t, o)) : ''}</div>
+  <form method="get" action="/do-edit">
+    <input type="hidden" name="id" value="${escHtml(id)}"><input type="hidden" name="key" value="${escHtml(key)}">
+    <div class="grid">
+      <label>利用日<input type="date" name="date" value="${escHtml(date)}" required></label>
+      <label>時刻<input type="time" name="time" value="${escHtml(time)}" step="1800" required></label>
+      <label>部屋<select name="room">${opt(['天照', '月読'], t['部屋'])}</select></label>
+      <label>プラン<select name="plan">${opt(['120分', '180分旅館'], t['プラン'])}</select></label>
+      <label>人数<select name="people">${[1,2,3,4,5,6,7,8,9,10].map(n => '<option value="' + n + '"' + (String(n) === String(t['人数']) ? ' selected' : '') + '>' + n + '名</option>').join('')}</select></label>
+      <label>金額（円）<input type="number" name="amount" min="0" max="1000000" step="1" inputmode="numeric" value="${parseInt(t['金額'] || '0', 10) || 0}" required></label>
+    </div>
+    <p class="note">※ ここで直すのは、管理画面の記録（一覧・売上・集計）だけです。Squareのカレンダーの予約は変わらないので、日にちや時刻を変えた場合は、Squareでも直してください。<br>
+    ※ 金額は「最終的にいただく金額」を入れてください。Squareで一部返金した場合は、編集ではなく「一部返金を記録」を使ってください。</p>
+    <button type="submit" class="btn go">この内容で保存する</button>
+    <a class="btn back" href="/dashboard?${keyQS}">戻る</a>
+  </form>
+  ${hist.length ? '<div class="hist"><b>変更の履歴</b><br>' + hist.map(h => escHtml(h['記録日時(JST)']) + '　' + (h['段階'] === '⑦変更を戻す' ? '最初の内容に戻した' : line(h))).join('<br>') + '</div>' : ''}
+  ${t._editedAt ? '<p style="margin-top:12px;"><a class="undo" href="/undo-edit?id=' + encodeURIComponent(id) + '&' + keyQS + '" onclick="return confirm(\'最初の内容に戻しますか？\')">変更をやめて、最初の内容に戻す</a></p>' : ''}
+</div></div></body></html>`);
+    return;
+  }
+
+  // ---- 予約の編集：保存／最初の内容に戻す ----
+  if ((url === '/do-edit' || url === '/undo-edit') && req.method === 'GET') {
+    const q = new URLSearchParams(req.url.split('?')[1] || '');
+    const id = q.get('id') || '';
+    const key = q.get('key') || '';
+    const rows = loadAnalyticsRows();
+    const t = rows.find(r => r['セッションID'] === id && r['段階'] === '③決済完了');
+    let msg = 'edit_ng';
+    if (t && url === '/undo-edit') {
+      const o = Object.assign({}, t, t._orig || {});
+      logEvent([jstNow(), '⑦変更を戻す', o['プラン'] || '', o['部屋'] || '', o['人数'] || '', o['予約日'] || '', o['予約時刻'] || '',
+        o['曜日区分'] || '', t['都道府県'] || '', o['金額'] || '', id, t['新規/リピーター'] || '', t['流入元'] || '', t['何日前'] || '', t['端末'] || '']);
+      msg = 'edit_undo';
+    } else if (t) {
+      const date = (q.get('date') || '').trim();
+      const time = (q.get('time') || '').trim().slice(0, 5);
+      const room = q.get('room') === '月読' ? '月読' : '天照';
+      const plan = String(q.get('plan') || '').trim().slice(0, 30) || t['プラン'] || '';
+      const people = parseInt(q.get('people') || '0', 10);
+      const amount = parseInt(String(q.get('amount') || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[^0-9]/g, ''), 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time) && people >= 1 && people <= 10 && amount >= 0 && amount <= 1000000) {
+        const visitUtc = new Date(date + 'T' + time + ':00+09:00').toISOString();
+        logEvent([jstNow(), '⑦予約変更', plan, room, people, date, time, isHolidayJST(visitUtc) ? '土日祝' : '平日',
+          t['都道府県'] || '', amount, id, t['新規/リピーター'] || '', t['流入元'] || '', t['何日前'] || '', t['端末'] || '']);
+        msg = 'edit_ok';
       }
     }
     res.statusCode = 302;
