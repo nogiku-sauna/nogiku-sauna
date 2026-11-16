@@ -85,12 +85,17 @@ const MENU = {
   }
 };
 
-// 2026年の日本の祝日（土日祝・特日の判定用）
+// 日本の祝日（土日祝・特日の判定用）。名前は昔のままだが、2027年分も入れてある（2026-11追加）
+//   2028年分は、内閣府が2027年2月ごろに発表したら追加する
 const HOLIDAYS_2026 = new Set([
   '2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20',
   '2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06',
   '2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23',
-  '2026-10-12','2026-11-03','2026-11-23'
+  '2026-10-12','2026-11-03','2026-11-23',
+  '2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22',
+  '2027-04-29','2027-05-03','2027-05-04','2027-05-05',
+  '2027-07-19','2027-08-11','2027-09-20','2027-09-23',
+  '2027-10-11','2027-11-03','2027-11-23'
 ]);
 // 特日（お盆など、お店が「土日祝扱い」にしたい日。必要に応じて追加）
 const SPECIAL_DAYS = new Set([ '2026-08-13','2026-08-14','2026-08-15' ]);
@@ -244,12 +249,17 @@ setTimeout(refreshOccupancy, 15 * 1000);
 setInterval(refreshOccupancy, 30 * 60 * 1000);
 
 // 期間の予約率
-function occRange(from, to) {
+// kind：'all' 全体／'weekday' 平日だけ／'holiday' 土日祝（特日を含む）だけ。判定は予約画面の料金と同じ
+function occRange(from, to, kind) {
   const cal = loadCalendar();
   const closedSet = new Set(cal.closed);
   let total = 0, booked = 0;
   const closedDays = [], blockedSlots = [];
   for (let d = from; d <= to; d = addDaysStr(d, 1)) {
+    if (kind === 'weekday' || kind === 'holiday') {
+      const hol = isHolidayJST(d + 'T03:00:00Z');
+      if ((kind === 'holiday') !== hol) continue;
+    }
     if (closedSet.has(d)) { closedDays.push(d); continue; }
     let cap = 0;
     SLOT_DEFS.forEach(sd => {
@@ -1362,8 +1372,8 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
       <td data-label="操作" class="act">${actionHtml(r)}</td>
     </tr>`).join('');
   // 予約率（週ごと・月ごと）
-  const occRow = (label, sub, from, to) => {
-    const o = occRange(from, to);
+  const occRow = (label, sub, from, to, kind) => {
+    const o = occRange(from, to, kind);
     const notes = [];
     if (o.closedDays.length) notes.push('休館' + o.closedDays.length + '日');
     if (o.blockedSlots.length) notes.push('売り止め' + o.blockedSlots.length + '枠');
@@ -1375,16 +1385,20 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
   const md = ds => (+ds.slice(5, 7)) + '/' + (+ds.slice(8, 10));
   const dowJ = new Date(todayJ + 'T00:00:00Z').getUTCDay();
   const monJ = addDaysStr(todayJ, -((dowJ + 6) % 7));          // 今週の月曜
-  const weekRows = [['先週', -7], ['今週', 0], ['来週', 7], ['再来週', 14]].map(w => {
+  const weekRows = kind => [['先週', -7], ['今週', 0], ['来週', 7], ['再来週', 14]].map(w => {
     const a = addDaysStr(monJ, w[1]), b = addDaysStr(a, 6);
-    return occRow(w[0], md(a) + '〜' + md(b), a, b);
+    return occRow(w[0], md(a) + '〜' + md(b), a, b, kind);
   }).join('');
   const monthStart = (y, m) => new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
   const ty = +todayJ.slice(0, 4), tm = +todayJ.slice(5, 7) - 1;
-  const monthRows = [['先月', -1], ['今月', 0], ['来月', 1]].map(mm => {
+  const monthRows = kind => [['先月', -1], ['今月', 0], ['来月', 1]].map(mm => {
     const a = monthStart(ty, tm + mm[1]), b = addDaysStr(monthStart(ty, tm + mm[1] + 1), -1);
-    return occRow(mm[0], (+a.slice(5, 7)) + '月', a, b);
+    return occRow(mm[0], (+a.slice(5, 7)) + '月', a, b, kind);
   }).join('');
+  // 週ごと／月ごと × 全体／平日／土日祝 の6つの表を作っておき、ボタンで切り替える
+  const occTables = ['all', 'weekday', 'holiday'].map(k =>
+    '<table class="occ occ-pane' + (k === 'all' ? ' on' : '') + '" id="occ-week-' + k + '">' + weekRows(k) + '</table>'
+    + '<table class="occ occ-pane" id="occ-month-' + k + '">' + monthRows(k) + '</table>').join('');
   // 今月・来月の休館日と売り止めを一覧で見せる（入力が正しいかの確認用）
   const calSummary = [0, 1].map(k => {
     const a = monthStart(ty, tm + k), b = addDaysStr(monthStart(ty, tm + k + 1), -1);
@@ -1431,12 +1445,16 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
   const occUpdated = occCache.at ? new Date(occCache.at + 9 * 3600000).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/') : '';
   const occHtml = `<div class="card" style="margin-bottom:18px;">
     <div class="occ-head"><h3 style="margin:0;">予約率</h3>
-      <div class="seg" style="margin:0;"><button type="button" data-occ="week" class="on">週ごと</button><button type="button" data-occ="month">月ごと</button></div></div>
+      <div class="occ-segs">
+        <div class="seg seg-sm" style="margin:0;"><button type="button" data-occk="all" class="on">全体</button><button type="button" data-occk="weekday">平日</button><button type="button" data-occk="holiday">土日祝</button></div>
+        <div class="seg seg-sm" style="margin:0;"><button type="button" data-occ="week" class="on">週ごと</button><button type="button" data-occ="month">月ごと</button></div>
+      </div></div>
     ${occCache.error && !occCache.at ? '<p class="empty">Squareから予約率を読み込めませんでした：' + esc(occCache.error) + '</p>'
       : !occCache.at ? '<p class="empty">予約率を準備中です（サーバーを起動してから1分ほどかかります）</p>'
-      : `<table class="occ occ-pane on" id="occ-week">${weekRows}</table><table class="occ occ-pane" id="occ-month">${monthRows}</table>${calSummary}`}
+      : `${occTables}${calSummary}`}
     <details class="help"><summary>予約率の数え方</summary><p class="hint">
       予約率＝予約が入っている枠 ÷ 売れる枠。売れる枠＝営業日 × 8枠 − 売り止めの枠です。<br>
+      「平日」「土日祝」は、予約画面の料金と同じ分け方です（土日祝には、お盆などの特日も入ります）。<br>
       休館日と売り止めの枠は「入力」タブで入れます。休館日明けの月読9:30は自動で売り止めになります。前日20時までに予約がなく当日の9:30を売り止めにした枠は入力しません（売れなかった枠として数えます）。<br>
       予約はSquareのカレンダーの予約で数えます（電話予約もSquareに入れていれば含みます。キャンセルは除きます）。2枠分の長さの予約は2枠と数えます。<br>
       ${occUpdated ? 'Squareから読み込んだ時刻：' + esc(occUpdated) + '（30分ごとに更新）' : ''}${occCache.error ? '<br>前回の更新でエラー：' + esc(occCache.error) : ''}
@@ -1621,6 +1639,8 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
   .occ-track{height:12px;border-radius:100px;background:#f2ebdc;overflow:hidden;margin-bottom:4px;}
   .occ-fill{height:100%;background:var(--ember);border-radius:100px;}
   .occ-pane{display:none;} .occ-pane.on{display:table;width:100%;}
+  .occ-segs{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .seg-sm button{padding:5px 11px;font-size:12px;}
   details.cal-fold > summary.cal-sumbar{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;font-weight:800;font-size:14px;}
   details.cal-fold > summary.cal-sumbar::-webkit-details-marker{display:none;}
   details.cal-fold > summary.cal-sumbar::after{content:"▼";font-size:10px;color:var(--sub);margin-left:auto;}
@@ -1864,13 +1884,15 @@ ${(failures && failures.length) ? `
       document.querySelectorAll('.listpane').forEach(function(p){ p.classList.toggle('on', p.id === 'list-' + b.dataset.list); });
     });
   });
-  // 予約率の切り替え（週ごと／月ごと）
-  document.querySelectorAll('[data-occ]').forEach(function(b){
-    b.addEventListener('click', function(){
-      document.querySelectorAll('[data-occ]').forEach(function(x){ x.classList.toggle('on', x === b); });
-      document.querySelectorAll('.occ-pane').forEach(function(p){ p.classList.toggle('on', p.id === 'occ-' + b.dataset.occ); });
-    });
-  });
+  // 予約率の切り替え（週ごと／月ごと × 全体／平日／土日祝）
+  var occP = 'week', occK = 'all';
+  function occShow(){
+    document.querySelectorAll('[data-occ]').forEach(function(x){ x.classList.toggle('on', x.dataset.occ === occP); });
+    document.querySelectorAll('[data-occk]').forEach(function(x){ x.classList.toggle('on', x.dataset.occk === occK); });
+    document.querySelectorAll('.occ-pane').forEach(function(p){ p.classList.toggle('on', p.id === 'occ-' + occP + '-' + occK); });
+  }
+  document.querySelectorAll('[data-occ]').forEach(function(b){ b.addEventListener('click', function(){ occP = b.dataset.occ; occShow(); }); });
+  document.querySelectorAll('[data-occk]').forEach(function(b){ b.addEventListener('click', function(){ occK = b.dataset.occk; occShow(); }); });
   // もっと見る
   document.querySelectorAll('.more-btn').forEach(function(b){
     b.addEventListener('click', function(){ b.parentNode.classList.add('showall'); });
