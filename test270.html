@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>試運転｜【平日限定】270分貸切＋喫茶室</title>
+<style>
+  :root { --ink:#2b2622; --sub:#7a6f66; --line:#e4ddd4; --bg:#faf7f2; --accent:#8a5a2b; --ng:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:var(--bg); line-height:1.7; }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 60px; }
+  .test { background:#fff3cd; border:1px solid #e6c766; border-radius:8px; padding:10px 12px; font-size:13px; margin-bottom:18px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .lead { color:var(--sub); font-size:13px; margin:0 0 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+  button.opt { border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 12px; font-size:14px; cursor:pointer; color:var(--ink); }
+  button.opt.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.opt:disabled { opacity:.4; cursor:default; }
+  .slot { display:block; width:100%; text-align:left; }
+  .price { font-size:14px; margin:6px 0 0; }
+  .msg { font-size:14px; color:var(--sub); }
+  .err { color:var(--ng); font-size:14px; }
+  label { display:block; font-size:13px; margin:10px 0 4px; }
+  input[type=text], input[type=tel], input[type=email], textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-size:15px; }
+  .two { display:flex; gap:8px; } .two > div { flex:1; }
+  .agree { display:flex; gap:8px; align-items:flex-start; font-size:13px; margin-top:12px; }
+  .go { width:100%; margin-top:14px; padding:13px; border:none; border-radius:10px; background:var(--accent); color:#fff; font-size:16px; cursor:pointer; }
+  .go:disabled { opacity:.5; }
+  .hidden { display:none; }
+  .done { text-align:center; padding:28px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="test">これは<strong>試運転用のページ</strong>です（お客様には表示されません）。管理画面と同じ合言葉がURLに付いていないと予約できません。</div>
+  <h1>【平日限定】270分貸切＋喫茶室</h1>
+  <p class="lead">サウナ・温泉の貸切＋喫茶室で4時間半。平日のみ・2〜5名。</p>
+
+  <div id="paidBox" class="hidden">
+    <section class="done">
+      <h2>お支払いありがとうございました</h2>
+      <p class="msg" id="paidMsg">ご予約を登録しています…</p>
+    </section>
+  </div>
+
+  <div id="flow">
+    <p id="keyErr" class="err hidden">合言葉（key）がURLに付いていません。管理画面と同じ合言葉を「?key=…」で付けて開いてください。</p>
+
+    <section>
+      <h2>① お部屋</h2>
+      <div class="row" id="rooms">
+        <button class="opt" data-room="amaterasu">天照</button>
+        <button class="opt" data-room="tsukuyomi">月読</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>② 人数</h2>
+      <div class="row" id="peoples">
+        <button class="opt" data-p="2">2名</button>
+        <button class="opt" data-p="3">3名</button>
+        <button class="opt" data-p="4">4名</button>
+        <button class="opt" data-p="5">5名</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>③ 日にち（平日のみ）</h2>
+      <div class="row" id="dates"></div>
+    </section>
+
+    <section>
+      <h2>④ 開始時刻</h2>
+      <div id="slots"><p class="msg">①〜③を選ぶと、4時間半とれる時間が表示されます。</p></div>
+    </section>
+
+    <section id="formBox" class="hidden">
+      <h2>⑤ ご予約者さま</h2>
+      <p class="msg" id="chosen"></p>
+      <div class="two">
+        <div><label>姓</label><input type="text" id="lastName" autocomplete="family-name"></div>
+        <div><label>名</label><input type="text" id="firstName" autocomplete="given-name"></div>
+      </div>
+      <label>電話番号（例：09012345678）</label><input type="tel" id="tel" autocomplete="tel">
+      <label>メールアドレス</label><input type="email" id="email" autocomplete="email">
+      <label>ご要望・ご連絡事項</label><textarea id="note" rows="2"></textarea>
+      <div class="agree"><input type="checkbox" id="terms"><span>ご利用規約・キャンセルポリシーに同意します（48時間前を過ぎると50%、24時間前を過ぎると100%）</span></div>
+      <p class="err" id="formErr"></p>
+      <button class="go" id="payBtn">お支払いへ進む</button>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var API = "https://api.nogikusauna.com";
+  var qs = new URLSearchParams(location.search);
+  var key = qs.get("key") || "";
+  var state = { room: "", people: 0, date: "", slot: null, hold: "" };
+
+  if (qs.get("paid") === "1") {
+    document.getElementById("flow").classList.add("hidden");
+    document.getElementById("paidBox").classList.remove("hidden");
+    fetch(API + "/paid-check").then(function () {
+      document.getElementById("paidMsg").textContent = "ありがとうございました。Squareのカレンダーに、120分の予約が2つ入っているかを確認してください。";
+    }).catch(function () {
+      document.getElementById("paidMsg").textContent = "確認に時間がかかっています。少し待ってから、Squareのカレンダーを確認してください。";
+    });
+    return;
+  }
+  if (!key) document.getElementById("keyErr").classList.remove("hidden");
+
+  function pick(groupId, attr, val) {
+    document.querySelectorAll("#" + groupId + " button").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute(attr) === String(val));
+    });
+  }
+  function releaseHold() {
+    if (state.hold) { fetch(API + "/release?id=" + state.hold).catch(function () {}); state.hold = ""; }
+    document.getElementById("formBox").classList.add("hidden");
+  }
+
+  // 日にち：今日から14日先までの平日（祝日はサーバーが判定して「売らない」と返す）
+  var dates = document.getElementById("dates");
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+  for (var i = 0; i <= 14; i++) {
+    var d = new Date(Date.now() + 9 * 3600000 + i * 86400000);
+    var ds = d.toISOString().slice(0, 10), dow = d.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    var b = document.createElement("button");
+    b.className = "opt"; b.setAttribute("data-d", ds);
+    b.textContent = (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "（" + WD[dow] + "）";
+    dates.appendChild(b);
+  }
+
+  document.getElementById("rooms").addEventListener("click", function (e) {
+    var r = e.target.getAttribute("data-room"); if (!r) return;
+    state.room = r; pick("rooms", "data-room", r); releaseHold(); loadSlots();
+  });
+  document.getElementById("peoples").addEventListener("click", function (e) {
+    var p = e.target.getAttribute("data-p"); if (!p) return;
+    state.people = parseInt(p, 10); pick("peoples", "data-p", p); releaseHold(); loadSlots();
+  });
+  dates.addEventListener("click", function (e) {
+    var dd = e.target.getAttribute("data-d"); if (!dd) return;
+    state.date = dd; pick("dates", "data-d", dd); releaseHold(); loadSlots();
+  });
+
+  function hm(iso) { return new Date(new Date(iso).getTime() + 9 * 3600000).toISOString().slice(11, 16); }
+
+  function loadSlots() {
+    var box = document.getElementById("slots");
+    if (!state.room || !state.people || !state.date) return;
+    box.innerHTML = '<p class="msg">空き状況を確認しています…</p>';
+    var u = API + "/slots270?plan=kissa270_" + state.room + "&people=" + state.people + "&date=" + state.date
+      + "&key=" + encodeURIComponent(key) + (state.hold ? "&mine=" + state.hold : "");
+    fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) { box.innerHTML = '<p class="err">' + (j.message || "エラー") + '</p>'; return; }
+      var price = (j.price != null) ? '<p class="price">料金：<strong>¥' + Number(j.price).toLocaleString() + '</strong>（' + state.people + '名・Squareの登録金額）</p>' : '<p class="err">この人数の料金がSquareに見つかりません。</p>';
+      if (j.holiday) { box.innerHTML = '<p class="msg">この日は土日祝・特日のため、このプランはご利用いただけません。</p>'; return; }
+      if (!j.slots.length) { box.innerHTML = price + '<p class="msg">この日は、4時間半とれる時間がありません。</p>'; return; }
+      box.innerHTML = price;
+      var row = document.createElement("div"); row.className = "row";
+      j.slots.forEach(function (s) {
+        var b = document.createElement("button");
+        b.className = "opt slot";
+        b.textContent = hm(s.start_at) + " 〜 " + hm(s.end_at) + "（4時間半）";
+        b.onclick = function () { choose(s, b); };
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    }).catch(function () { box.innerHTML = '<p class="err">空き状況を取得できませんでした。</p>'; });
+  }
+
+  function choose(s, btn) {
+    var prev = state.hold;
+    var u = API + "/hold270?plan=kissa270_" + state.room + "&people=" + state.people + "&start_at=" + encodeURIComponent(s.start_at)
+      + "&team=" + encodeURIComponent(s.team) + "&key=" + encodeURIComponent(key) + (prev ? "&prev=" + prev : "");
+    fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) { alertMsg(j.message || "この時間はお選びいただけません。"); loadSlots(); return; }
+      state.hold = j.hold_id; state.slot = s;
+      document.querySelectorAll("#slots button").forEach(function (b) { b.classList.toggle("on", b === btn); });
+      document.getElementById("chosen").textContent = (state.room === "amaterasu" ? "天照" : "月読") + "　" + state.date + "　" + hm(s.start_at) + "〜" + hm(s.end_at) + "　" + state.people + "名（10分間お取りしています）";
+      document.getElementById("formBox").classList.remove("hidden");
+      document.getElementById("formErr").textContent = "";
+    });
+  }
+  function alertMsg(t) { document.getElementById("slots").insertAdjacentHTML("afterbegin", '<p class="err">' + t + '</p>'); }
+
+  document.getElementById("payBtn").addEventListener("click", function () {
+    var err = document.getElementById("formErr");
+    var ln = document.getElementById("lastName").value.trim(), fn = document.getElementById("firstName").value.trim();
+    var tel = document.getElementById("tel").value.trim();
+    if (!ln || !tel) { err.textContent = "お名前（姓）と電話番号を入れてください。"; return; }
+    if (!document.getElementById("terms").checked) { err.textContent = "ご利用規約・キャンセルポリシーへの同意が必要です。"; return; }
+    var btn = this; btn.disabled = true; err.textContent = "";
+    var body = new URLSearchParams({
+      plan: "kissa270_" + state.room, people: String(state.people), start_at: state.slot.start_at, team: state.slot.team,
+      key: key, hold: state.hold, name: (ln + " " + fn).trim(), last_name: ln, first_name: fn, tel: tel,
+      email: document.getElementById("email").value.trim(), note: document.getElementById("note").value.trim(), terms: "1"
+    });
+    fetch(API + "/book270", { method: "POST", body: body }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.ok && j.url) { location.href = j.url; return; }
+      err.textContent = j.message || "お支払いページを作れませんでした。"; btn.disabled = false;
+    }).catch(function () { err.textContent = "通信エラーが起きました。"; btn.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

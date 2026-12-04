@@ -118,6 +118,59 @@ function pickVariation(plan, people, startAtUtc) {
   return table[people] || null;
 }
 
+// ==========================================================================
+// 【平日限定】270分貸切＋喫茶室（2026-12追加）
+//   ・平日だけ。2〜5名。120分の枠を2つ続けて使う（間の30分もご利用可）
+//   ・お支払いは、Squareに登録した「【平日限定】270分貸切＋喫茶室【天照／月読】」の商品で1回だけ
+//   ・Squareのカレンダーには、120分（平日用）の予約を2つ書き込む
+//     （270分の予約を1つ入れると、間の清掃30分にぶつかってSquareに断られるため）
+//   ・KISSA270_PUBLIC が false の間は、管理画面と同じ合言葉（key）を付けた試運転ページからしか予約できない
+// ==========================================================================
+const KISSA270_PUBLIC = false;
+const KISSA270_PLANS = { kissa270_amaterasu: 'amaterasu', kissa270_tsukuyomi: 'tsukuyomi' };
+const KISSA270_STARTS = { amaterasu: ['11:00', '13:30', '16:00'], tsukuyomi: ['09:30', '12:00', '14:30'] };
+const KISSA270_GAP_MIN = 150;            // 1枠目の開始から2枠目の開始まで（120分＋清掃30分）
+const KISSA270_LABEL = '【平日限定】270分貸切＋喫茶室';
+function kissa270Allowed(q) {
+  if (KISSA270_PUBLIC) return true;
+  const k = config.ADMIN_KEY || '';
+  return k.length >= 16 && q.get('key') === k;
+}
+// 2枠の開始時刻（世界時間の文字列）
+function kissa270Segs(startAt) {
+  const t = new Date(startAt).getTime();
+  return [new Date(t).toISOString(), new Date(t + KISSA270_GAP_MIN * 60000).toISOString()];
+}
+// Squareに登録した270分の商品を名前で探す（10分間覚えておく）
+//   戻り値：{ amaterasu: { name, vars: { 2: { id, price } … } }, tsukuyomi: {…} }
+let kissa270Cache = null, kissa270CachedAt = 0;
+async function findKissa270() {
+  if (kissa270Cache && Date.now() - kissa270CachedAt < 10 * 60000) return kissa270Cache;
+  const out = {};
+  let cursor = '';
+  for (let page = 0; page < 20; page++) {
+    const r = await sq('GET', '/v2/catalog/list?types=ITEM' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    if (!r.ok) break;
+    (r.data.objects || []).forEach(o => {
+      const name = (o.item_data && o.item_data.name) || '';
+      if (o.is_deleted || name.indexOf('270分貸切') === -1) return;
+      const room = name.indexOf('天照') !== -1 ? 'amaterasu' : (name.indexOf('月読') !== -1 ? 'tsukuyomi' : '');
+      if (!room) return;
+      const vars = {};
+      ((o.item_data && o.item_data.variations) || []).forEach(v => {
+        const vd = v.item_variation_data || {};
+        const m = toHalfDigits(vd.name || '').match(/([2-5])\s*名/);
+        if (m && !v.is_deleted) vars[m[1]] = { id: v.id, price: vd.price_money ? vd.price_money.amount : null };
+      });
+      out[room] = { name, vars };
+    });
+    cursor = r.data.cursor || '';
+    if (!cursor) break;
+  }
+  if (out.amaterasu || out.tsukuyomi) { kissa270Cache = out; kissa270CachedAt = Date.now(); }
+  return out;
+}
+
 // ---- 予約可能な「部屋」(スタッフ)だけを使う（オーナー等の個人カレンダーを除外） ----
 let bookableTeamCache = null;
 let bookableTeamCachedAt = 0;
@@ -303,7 +356,12 @@ function activeHolds() {
 }
 // その枠が今、他の人に仮押さえされているか（mineId＝そのお客様自身の仮押さえは除く）
 function isHeld(startAt, team, mineId) {
-  return activeHolds().some(h => h.start_at === startAt && h.team === team && (!mineId || h.id !== mineId));
+  return activeHolds().some(h => holdCovers(h, startAt, team) && (!mineId || h.id !== mineId));
+}
+// その仮押さえが、この枠をふさいでいるか（270分プランは2枠分をふさぐ）
+function holdCovers(h, startAt, team) {
+  if (h.start_at === startAt && h.team === team) return true;
+  return (h.segs || []).some(s => s.start_at === startAt && s.team === team);
 }
 // 仮押さえの番号（お客様の端末に保存される「引換券」。推測されにくい乱数で作る）
 function newHoldId() {
@@ -443,7 +501,8 @@ async function sweepPendingOnce() {
         const jp = jstParts(h.start_at);
         const total = (order.total_money && order.total_money.amount) || '';
         // 先に本予約を作る（この中でお客様照合が走り、h.repeat に 新規/リピーター が入る）
-        await createBookingFromHold(h);                     // ★決済完了 → 本予約を作成
+        if (h.segs && h.segs.length) await createBookings270(h);   // ★270分プラン → 120分の予約を2つ作成
+        else await createBookingFromHold(h);                // ★決済完了 → 本予約を作成
         logEvent([jstNow(), '③決済完了', pp.name, pp.room, h.people,
                   jp.date, jp.time, isHolidayJST(h.start_at) ? '土日祝' : '平日',
                   prefOnly(h.addr), total, h.id,
@@ -609,6 +668,105 @@ async function createBookingFromHold(h) {
       saveFailures(fails);
     } catch (e2) {}
     notifyFailure(h, '予約の作成中にエラーが起きたため、予約が作れたかどうか分かりません。Squareのカレンダーを確認してください。');
+  }
+}
+
+// 270分プラン：お支払いのあと、Squareに120分（平日用）の予約を2つ作る（2026-12追加）
+//   お客様情報の探し方・作り方は、ふつうの予約（createBookingFromHold）と同じ
+async function createBookings270(h) {
+  const failSeg = (i, errors, reason) => {
+    try {
+      const fails = loadFailures();
+      fails.push({ at: new Date().toISOString(), name: h.name, tel: h.tel, email: h.email,
+        label: h.label + '（' + (i + 1) + '枠目）', people: h.people, start_at: h.segs[i].start_at, errors: errors || null });
+      saveFailures(fails);
+    } catch (e) {}
+    notifyFailure(Object.assign({}, h, { start_at: h.segs[i].start_at, label: h.label + '（' + (i + 1) + '枠目）' }), reason);
+  };
+  let okCount = 0;
+  try {
+    const locId = await getLocationId();
+    let customerId = null;
+    const address = h.addr ? { address_line_1: h.addr, country: 'JP' } : undefined;
+    if (address && h.zip) address.postal_code = h.zip;
+    const custFields = () => {
+      const b = {};
+      if (h.lastName || h.firstName) { b.family_name = h.lastName || ''; b.given_name = h.firstName || ''; }
+      else b.given_name = h.name;
+      if (h.telE164) b.phone_number = h.telE164;
+      if (h.email) b.email_address = h.email;
+      if (address) b.address = address;
+      return b;
+    };
+    if (h.telE164) {
+      const search = await sq('POST', '/v2/customers/search', { limit: 1, query: { filter: { phone_number: { exact: h.telE164 } } } });
+      const found = (search.data.customers || [])[0];
+      h.repeat = found ? 'リピーター' : '新規';
+      if (found) {
+        customerId = found.id;
+        const upd = custFields(); delete upd.phone_number;
+        const ur = await sq('PUT', '/v2/customers/' + customerId, upd);
+        if (!ur.ok && (ur.status === 404 || JSON.stringify(ur.data.errors || []).includes('NOT_FOUND'))) customerId = null;
+      }
+    }
+    if (!customerId) {
+      const cr = await sq('POST', '/v2/customers', Object.assign({ idempotency_key: 'cus-' + h.id, note: 'Webサイト予約' }, custFields()));
+      customerId = cr.data.customer && cr.data.customer.id;
+    }
+    const isCustomerError = r => !r.ok && JSON.stringify(r.data.errors || []).includes('customer_id');
+    let remadeCustomer = false;
+    for (let i = 0; i < h.segs.length; i++) {
+      const s = h.segs[i];
+      try {
+        const co = await sq('GET', '/v2/catalog/object/' + s.variation);
+        const version = co.data.object && co.data.object.version;
+        if (!version) { failSeg(i, co.data.errors, '決済は完了しましたが、' + (i + 1) + '枠目の予約に使うメニューが見つからず、Squareに予約を作成できませんでした。'); continue; }
+        const booking = {
+          location_id: locId,
+          start_at: s.start_at,
+          customer_note: i === 0 ? (h.note || '') : '',
+          seller_note: 'Webサイト予約【決済済み】' + h.label + '（' + (i + 1) + '枠目／2枠セット）' + h.people + '名 / ' + h.name + '様 / TEL:' + h.tel
+            + (h.email ? ' / ' + h.email : '') + (h.addr ? ' / ご住所:' + h.addr : '')
+            + ' / お支払いは1枠目と2枠目の合計で1回 / 規約・キャンセルポリシー同意:済(' + (h.terms_agreed_at || '日時不明') + ')',
+          appointment_segments: [{ team_member_id: s.team, service_variation_id: s.variation, service_variation_version: version }]
+        };
+        if (customerId) booking.customer_id = customerId;
+        const key = 'bk-' + h.id + '-s' + i;
+        let br = await sq('POST', '/v2/bookings', { idempotency_key: key, booking });
+        if (isCustomerError(br)) {
+          await new Promise(r => setTimeout(r, 3000));
+          br = await sq('POST', '/v2/bookings', { idempotency_key: key + '-r1', booking });
+        }
+        if (isCustomerError(br) && !remadeCustomer) {
+          remadeCustomer = true;
+          const cr2 = await sq('POST', '/v2/customers', Object.assign({ idempotency_key: 'cus2-' + h.id, note: 'Webサイト予約' }, custFields()));
+          const newId = cr2.data.customer && cr2.data.customer.id;
+          if (newId) {
+            customerId = newId; booking.customer_id = newId;
+            await new Promise(r => setTimeout(r, 2000));
+            br = await sq('POST', '/v2/bookings', { idempotency_key: key + '-r2', booking });
+          }
+        }
+        if (br.ok) okCount++;
+        else {
+          console.error('[要対応] 270分プラン：決済済みだが' + (i + 1) + '枠目の予約作成に失敗:', h.name, s.start_at, JSON.stringify(br.data.errors || br.data));
+          failSeg(i, br.data.errors, '決済は完了しましたが、270分プランの' + (i + 1) + '枠目を、Squareに予約できませんでした（その枠がすでに埋まっていた等）。');
+        }
+      } catch (e) {
+        console.error('[要対応] 270分プラン：' + (i + 1) + '枠目の予約作成で例外:', String(e));
+        failSeg(i, [{ detail: '予約作成中にエラー（作成できたか不明）: ' + String(e).slice(0, 200) }],
+          '270分プランの' + (i + 1) + '枠目の予約作成中にエラーが起きたため、予約が作れたかどうか分かりません。Squareのカレンダーを確認してください。');
+      }
+    }
+  } catch (e) {
+    console.error('[要対応] 270分プラン：予約作成で例外:', String(e));
+    failSeg(0, [{ detail: '予約作成中にエラー（作成できたか不明）: ' + String(e).slice(0, 200) }],
+      '270分プランの予約作成中にエラーが起きたため、予約が作れたかどうか分かりません。Squareのカレンダーで2枠とも確認してください。');
+  }
+  if (okCount > 0) {
+    notifyStore(h);
+    const oid = h.order_id;
+    setTimeout(() => { completeOrder(oid); }, 10 * 60 * 1000);
   }
 }
 
@@ -891,6 +1049,7 @@ const ROOM_LABEL = { amaterasu: '天照', tsukuyomi: '月読' };
 function planParts(plan) {
   if (!plan) return { name: '', room: '' };
   if (plan.startsWith('ryokan180_')) return { name: '180分旅館', room: ROOM_LABEL[plan.replace('ryokan180_', '')] || '' };
+  if (KISSA270_PLANS[plan]) return { name: '270分貸切＋喫茶室', room: ROOM_LABEL[KISSA270_PLANS[plan]] || '' };
   return { name: '120分', room: ROOM_LABEL[plan.replace('120', '')] || '' };
 }
 // どこから来たお客様か（Instagram・検索・直接など）
@@ -1941,7 +2100,8 @@ function tooMany(ip, kind, max, windowMs) {
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   const clientIp = String(req.headers['x-real-ip'] || req.socket.remoteAddress || '');
-  const LIMITS = { '/hold': 30, '/book': 15, '/paid-check': 30, '/release': 60, '/slots': 200, '/visit': 60, '/view': 60 };
+  const LIMITS = { '/hold': 30, '/book': 15, '/paid-check': 30, '/release': 60, '/slots': 200, '/visit': 60, '/view': 60,
+    '/slots270': 100, '/hold270': 30, '/book270': 15 };
   if (LIMITS[url] && tooMany(clientIp, url, LIMITS[url], 10 * 60000)) {
     res.statusCode = 429;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -2166,7 +2326,7 @@ const server = http.createServer((req, res) => {
     } else if (prevHold) {
       list = list.filter(h => h.id !== prev);                   // 入力画面だけの仮押さえ → 解除
     }
-    const held = list.some(h => !h.done && !h.superseded && h.start_at === startAt && h.team === team
+    const held = list.some(h => !h.done && !h.superseded && holdCovers(h, startAt, team)
       && (now - h.created_at) / 60000 < HOLD_MINUTES);
     if (held) {
       savePending(list);
@@ -2530,7 +2690,7 @@ const server = http.createServer((req, res) => {
       <label>利用日<input type="date" name="date" value="${escHtml(date)}" required></label>
       <label>時刻<input type="time" name="time" value="${escHtml(time)}" step="1800" required></label>
       <label>部屋<select name="room">${opt(['天照', '月読'], t['部屋'])}</select></label>
-      <label>プラン<select name="plan">${opt(['120分', '180分旅館'], t['プラン'])}</select></label>
+      <label>プラン<select name="plan">${opt(['120分', '180分旅館', '270分貸切＋喫茶室'], t['プラン'])}</select></label>
       <label>人数<select name="people">${[1,2,3,4,5,6,7,8,9,10].map(n => '<option value="' + n + '"' + (String(n) === String(t['人数']) ? ' selected' : '') + '>' + n + '名</option>').join('')}</select></label>
       <label>金額（円）<input type="number" name="amount" min="0" max="1000000" step="1" inputmode="numeric" value="${parseInt(t['金額'] || '0', 10) || 0}" required></label>
     </div>
@@ -2688,6 +2848,217 @@ const server = http.createServer((req, res) => {
 
   // お名前・電話番号などの個人情報は、URLに乗らない POST で受け取る（サーバーの記録に残さないため）。
   // 古いページ（ブラウザに残っているもの）のために、しばらくは GET も受け付ける。
+  // ==========================================================================
+  // 【平日限定】270分貸切＋喫茶室（2026-12追加）
+  //   /slots270 … その日の「4時間半とれる開始時刻」と料金
+  //   /hold270  … 入力画面を開いたときの仮押さえ（2枠分）
+  //   /book270  … 2枠の空きを確認して、決済ページを作る（予約は決済のあとに2つ作る）
+  // ==========================================================================
+  if ((url === '/slots270' || url === '/hold270' || url === '/book270') && req.method !== 'GET' && req.method !== 'POST') {
+    notFound(); return;
+  }
+  if (url === '/slots270' || url === '/hold270' || url === '/book270') {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    const handle270 = (q) => {
+      const send = (code, obj) => { res.statusCode = code; res.end(JSON.stringify(obj)); };
+      if (!isConfigured()) { send(400, { ok: false, message: 'not configured' }); return; }
+      if (!kissa270Allowed(q)) { send(403, { ok: false, message: 'このプランは、まだご予約いただけません。' }); return; }
+      const plan = q.get('plan') || '';
+      const room = KISSA270_PLANS[plan];
+      const people = parseInt(q.get('people') || '0', 10);
+      if (!room || !(people >= 2 && people <= 5)) { send(400, { ok: false, message: 'プランまたは人数が正しくありません（2〜5名）' }); return; }
+      const variation120 = MENU[room + '120'].weekday[people];
+
+      // ---- その日の開始時刻 ----
+      if (url === '/slots270') {
+        const date = q.get('date') || '';
+        const mineHold = validHoldId(q.get('mine')) ? q.get('mine') : null;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { send(400, { ok: false, message: 'date required' }); return; }
+        (async () => {
+          const cat = await findKissa270().catch(() => ({}));
+          const v = cat[room] && cat[room].vars[people];
+          const base = { ok: true, holiday: isHolidayJST(date + 'T03:00:00Z'), price: v ? v.price : null, item: cat[room] ? cat[room].name : null, slots: [] };
+          if (base.holiday) { send(200, base); return; }                  // 土日祝・特日は売らない
+          const dayStart = new Date(date + 'T00:00:00+09:00').getTime();
+          const dayEnd = new Date(date + 'T23:59:59+09:00').getTime();
+          const now = Date.now();
+          if (dayEnd < now) { send(200, base); return; }
+          const locId = await getLocationId();
+          const bookable = await getBookableTeam();
+          const free = new Map();   // 開始時刻 → 空いている部屋スタッフ
+          for (let i = 0; i < 3; i++) {
+            const r = await searchAvailability(new Date(Math.max(dayStart, now + 60000)).toISOString(), new Date(dayEnd).toISOString(),
+              locId, variation120, [...bookable]);
+            (r.data.availabilities || []).forEach(a => (a.appointment_segments || []).forEach(sg => {
+              if (!bookable.has(sg.team_member_id)) return;
+              const t = new Date(a.start_at).toISOString();
+              if (!free.has(t)) free.set(t, new Set());
+              free.get(t).add(sg.team_member_id);
+            }));
+          }
+          const cal = loadCalendar();
+          const closedSet = new Set(cal.closed);
+          const roomJa = ROOM_LABEL[room];
+          KISSA270_STARTS[room].forEach(hm => {
+            const s1 = new Date(date + 'T' + hm + ':00+09:00').toISOString();
+            const [, s2] = kissa270Segs(s1);
+            if (new Date(s1).getTime() <= now + 60000) return;
+            if (closedSet.has(date) || slotBlock(cal, closedSet, date, roomJa, hm) || slotBlock(cal, closedSet, date, roomJa, jstParts(s2).time)) return;
+            const a = free.get(s1), b = free.get(s2);
+            if (!a || !b) return;
+            const team = [...a].find(t => b.has(t));
+            if (!team || isHeld(s1, team, mineHold) || isHeld(s2, team, mineHold)) return;
+            base.slots.push({ start_at: s1, team, end_at: new Date(new Date(s2).getTime() + 120 * 60000).toISOString() });
+          });
+          send(200, base);
+        })().catch(e => send(500, { ok: false, message: String(e) }));
+        return;
+      }
+
+      const startAt = q.get('start_at') || '';
+      const team = q.get('team') || '';
+      if (isNaN(new Date(startAt).getTime()) || !/^[A-Za-z0-9_-]{1,64}$/.test(team)) { send(400, { ok: false, message: '時間が正しくありません' }); return; }
+      const s1 = new Date(startAt).toISOString();
+      if (isHolidayJST(s1)) { send(400, { ok: false, message: 'このプランは平日のみです' }); return; }
+      if (KISSA270_STARTS[room].indexOf(jstParts(s1).time) === -1) { send(400, { ok: false, message: 'この時間からは4時間半をおとりできません' }); return; }
+      const segTimes = kissa270Segs(s1);
+      const nowMs = Date.now();
+      const heldByOthers = (myId) => loadPending().some(h => !h.done && !h.superseded && h.id !== myId
+        && (nowMs - h.created_at) / 60000 < HOLD_MINUTES && segTimes.some(t => holdCovers(h, t, team)));
+
+      // ---- 入力画面を開いたときの仮押さえ ----
+      if (url === '/hold270') {
+        let list = loadPending();
+        const prev = q.get('prev');
+        const prevHold = validHoldId(prev) ? list.find(h => h.id === prev && !h.done) : null;
+        if (prevHold && prevHold.order_id) {
+          prevHold.superseded = true; savePending(list);
+          retireAndRecord(prevHold, '別の時間を選び直したため').catch(() => {});
+          list = loadPending();
+        } else if (prevHold) {
+          list = list.filter(h => h.id !== prev); savePending(list);
+        }
+        if (heldByOthers(null)) { send(200, { ok: false, message: 'この時間は現在ほかのお客様がお手続き中です。少し時間をおくか、別の時間をお選びください。' }); return; }
+        const holdId = newHoldId();
+        const src = sourceLabel(q.get('ref') || '', q.get('utm'));
+        const dev = deviceLabel(req.headers['user-agent']);
+        const tl = touchLabels(q);
+        list = loadPending();
+        list.push({ id: holdId, created_at: Date.now(), start_at: s1, team, stage: 'form', plan, people: String(people),
+                    segs: segTimes.map(t => ({ start_at: t, team })), src, dev, first: tl.first, last: tl.last });
+        savePending(list);
+        const pp = planParts(plan), jp = jstParts(s1);
+        logEvent([jstNow(), '①時間を選択', pp.name, pp.room, people, jp.date, jp.time, '平日', '', '', holdId,
+                  '', src, daysAhead(s1), dev], { '最初の流入': tl.first, '最後の流入': tl.last });
+        send(200, { ok: true, hold_id: holdId, minutes: HOLD_MINUTES });
+        return;
+      }
+
+      // ---- 決済ページを作る ----
+      const name = (q.get('name') || '').trim().slice(0, 60);
+      const lastName = (q.get('last_name') || '').trim().slice(0, 30);
+      const firstName = (q.get('first_name') || '').trim().slice(0, 30);
+      const telRaw = (q.get('tel') || '').trim().slice(0, 30);
+      const email = (q.get('email') || '').trim().slice(0, 100);
+      const note = (q.get('note') || '').trim().slice(0, 500);
+      const addr = (q.get('addr') || '').trim().slice(0, 120);
+      const zip = (q.get('zip') || '').trim().slice(0, 12);
+      if (!name || !telRaw) { send(400, { ok: false, message: 'お名前と電話番号は必須です' }); return; }
+      if (q.get('terms') !== '1') { send(400, { ok: false, message: 'ご利用規約・キャンセルポリシーへの同意が必要です' }); return; }
+      const telN = normalizeTel(telRaw);
+      if (!telN) { send(400, { ok: false, message: '電話番号が正しくありません（例：09012345678）' }); return; }
+      const myHoldId = q.get('hold');
+      if (heldByOthers(myHoldId)) { send(200, { ok: false, message: 'この時間は現在ほかのお客様がお手続き中です。別の時間をお選びください。' }); return; }
+      (async () => {
+        const cat = await findKissa270();
+        const pay = cat[room] && cat[room].vars[people];
+        if (!pay) { send(200, { ok: false, message: 'お支払い用の商品がSquareに見つかりませんでした（' + KISSA270_LABEL + '・' + people + '名）。' }); return; }
+        const locId = await getLocationId();
+        // 2枠とも、Square側でまだ空いているか確認する（何回か聞いて、一度でも見つかれば空き）
+        for (const t of segTimes) {
+          const t0 = new Date(t).getTime();
+          let avail = { ok: false, data: {} }, stillFree = false;
+          for (let i = 0; i < 3 && !stillFree; i++) {
+            avail = await searchAvailability(new Date(t0 - 3600000).toISOString(), new Date(t0 + 3600000).toISOString(), locId, variation120, [team]);
+            stillFree = (avail.data.availabilities || []).some(a => new Date(a.start_at).getTime() === t0
+              && (a.appointment_segments || []).some(sg => sg.team_member_id === team));
+          }
+          if (avail.ok && !stillFree) { send(200, { ok: false, message: 'この時間はちょうど埋まってしまいました。別の時間をお選びください。' }); return; }
+        }
+        // ご本人が前に開いた決済ページの後始末（支払い済みなら新しく作らない）
+        const oldMine = myHoldId ? loadPending().find(h => h.id === myHoldId && h.order_id) : null;
+        if (oldMine) {
+          const rr = await retireOldLink(oldMine);
+          if (rr === 'paid') {
+            const l3 = loadPending(); const c3 = l3.find(x => x.id === oldMine.id);
+            if (c3) { delete c3.superseded; savePending(l3); }
+            send(200, { ok: false, message: 'このご予約は、すでにお支払いが完了しています。確認のメールをご確認ください。' }); return;
+          }
+          if (rr === 'failed') {
+            const l4 = loadPending(); const c4 = l4.find(x => x.id === oldMine.id);
+            if (c4) { c4.id = oldMine.id + 'x'; c4.superseded = true; savePending(l4); }
+            notifyRetireFailure(oldMine, '予約し直しのため');
+          }
+        }
+        const when = new Date(new Date(s1).getTime() + 9 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+        const prefill = {};
+        if (email && /.+@.+\..+/.test(email)) prefill.buyer_email = email;
+        if (/^\+\d{10,15}$/.test(telN.e164)) prefill.buyer_phone_number = telN.e164;
+        if (lastName || firstName) {
+          prefill.buyer_address = { country: 'JP' };
+          if (lastName) prefill.buyer_address.first_name = lastName;
+          if (firstName) prefill.buyer_address.last_name = firstName;
+        }
+        const label = cat[room].name;
+        const linkBody = {
+          idempotency_key: 'pl270-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+          order: { location_id: locId, line_items: [{ quantity: '1', catalog_object_id: pay.id,
+            note: (name ? name + '様 ' : '') + when.slice(5) + ' ' + people + '名（2枠）' }] },
+          checkout_options: { redirect_url: 'https://nogikusauna.com/test270.html?paid=1', ask_for_shipping_address: false },
+          pre_populated_data: Object.keys(prefill).length ? prefill : undefined,
+          payment_note: name + '様 ' + label + ' ' + people + '名 ' + when + '(JST)〜4時間半'
+        };
+        let pr = await sq('POST', '/v2/online-checkout/payment-links', linkBody);
+        let link = pr.data.payment_link || {};
+        if (!link.url && linkBody.pre_populated_data) {
+          delete linkBody.pre_populated_data;
+          linkBody.idempotency_key = 'pl270b-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+          pr = await sq('POST', '/v2/online-checkout/payment-links', linkBody);
+          link = pr.data.payment_link || {};
+        }
+        if (!link.url) { send(200, { ok: false, message: 'お支払いページの作成に失敗しました。時間をおいてお試しください。', errors: pr.data.errors || null }); return; }
+        const prevHold = loadPending().find(h => h.id === myHoldId) || oldMine;
+        const tl2 = touchLabels(q);
+        const src2 = (prevHold && prevHold.src) || sourceLabel(q.get('ref') || '', q.get('utm'));
+        const dev2 = (prevHold && prevHold.dev) || deviceLabel(req.headers['user-agent']);
+        const first2 = (prevHold && prevHold.first) || tl2.first, last2 = (prevHold && prevHold.last) || tl2.last;
+        const holdId = validHoldId(myHoldId) ? myHoldId : newHoldId();
+        const plist = loadPending().filter(h => h.id !== myHoldId);
+        plist.push({
+          id: holdId, created_at: (prevHold && !oldMine) ? prevHold.created_at : Date.now(),
+          order_id: link.order_id, link_id: link.id,
+          plan, people, start_at: s1, team, variation: pay.id,
+          segs: segTimes.map(t => ({ start_at: t, team, variation: variation120 })),
+          label, name, lastName, firstName, tel: telN.display, telE164: telN.e164, email, addr, zip, note,
+          terms_agreed_at: jstNow(), src: src2, dev: dev2, first: first2, last: last2
+        });
+        savePending(plist);
+        const pp2 = planParts(plan), jp2 = jstParts(s1);
+        logEvent([jstNow(), '②決済ページへ', pp2.name, pp2.room, people, jp2.date, jp2.time, '平日',
+                  prefOnly(addr), '', holdId, '', src2, daysAhead(s1), dev2], { '市区町村': cityOnly(addr), '最初の流入': first2, '最後の流入': last2 });
+        send(200, { ok: true, hold_id: holdId, url: link.url });
+      })().catch(e => send(500, { ok: false, message: 'エラーが起きました。時間をおいてお試しください。' }));
+    };
+    if (req.method === 'POST') {
+      let raw = '';
+      req.on('data', c => { raw += c; if (raw.length > 20000) req.destroy(); });
+      req.on('end', () => handle270(new URLSearchParams(raw)));
+    } else {
+      handle270(new URLSearchParams(req.url.split('?')[1] || ''));
+    }
+    return;
+  }
+
   if (url === '/book' && (req.method === 'GET' || req.method === 'POST')) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (!isConfigured()) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'not configured' })); return; }
@@ -2725,7 +3096,7 @@ const server = http.createServer((req, res) => {
       const myHoldId = q.get('hold');
       const nowMs = Date.now();
       const others = loadPending().some(h => !h.done && !h.superseded && h.id !== myHoldId
-        && h.start_at === startAt && h.team === team
+        && holdCovers(h, startAt, team)
         && (nowMs - h.created_at) / 60000 < HOLD_MINUTES);
       if (others) {
         res.end(JSON.stringify({ ok: false, message: 'この枠は現在ほかのお客様がお手続き中です。少し時間をおくか、別の時間をお選びください。' }));
