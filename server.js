@@ -122,8 +122,8 @@ function pickVariation(plan, people, startAtUtc) {
 // 【平日限定】270分貸切＋喫茶室（2026-12追加）
 //   ・平日だけ。2〜5名。120分の枠を2つ続けて使う（間の30分もご利用可）
 //   ・お支払いは、Squareに登録した「【平日限定】270分貸切＋喫茶室【天照／月読】」の商品で1回だけ
-//   ・Squareのカレンダーには、120分（平日用）の予約を2つ書き込む
-//     （270分の予約を1つ入れると、間の清掃30分にぶつかってSquareに断られるため）
+//   ・空きの確認は、120分（平日用）の枠が2つ続けて空いているかで行う
+//   ・Squareのカレンダーには、まず270分の予約を1つで書き込み、断られたら2つに分けて書き込む（createBookings270）
 //   ・KISSA270_PUBLIC が false の間は、管理画面と同じ合言葉（key）を付けた試運転ページからしか予約できない
 // ==========================================================================
 const KISSA270_PUBLIC = false;
@@ -142,7 +142,7 @@ function kissa270Segs(startAt) {
   return [new Date(t).toISOString(), new Date(t + KISSA270_GAP_MIN * 60000).toISOString()];
 }
 // Squareに登録した270分の商品を名前で探す（10分間覚えておく）
-//   戻り値：{ amaterasu: { name, vars: { 2: { id, price } … } }, tsukuyomi: {…} }
+//   戻り値：{ amaterasu: { name, vars: { 2: { id, price } … } }, tsukuyomi: {…}, amaterasu_2nd: { name, id }（あれば） }
 let kissa270Cache = null, kissa270CachedAt = 0;
 async function findKissa270() {
   if (kissa270Cache && Date.now() - kissa270CachedAt < 10 * 60000) return kissa270Cache;
@@ -156,6 +156,11 @@ async function findKissa270() {
       if (o.is_deleted || name.indexOf('270分貸切') === -1) return;
       const room = name.indexOf('天照') !== -1 ? 'amaterasu' : (name.indexOf('月読') !== -1 ? 'tsukuyomi' : '');
       if (!room) return;
+      if (name.indexOf('2枠目') !== -1) {     // 2枠目用の0円サービス（予約が1つで入らなかった時だけ使う）
+        const v0 = ((o.item_data && o.item_data.variations) || []).find(v => !v.is_deleted);
+        if (v0) out[room + '_2nd'] = { name, id: v0.id };
+        return;
+      }
       const vars = {};
       ((o.item_data && o.item_data.variations) || []).forEach(v => {
         const vd = v.item_variation_data || {};
@@ -671,17 +676,23 @@ async function createBookingFromHold(h) {
   }
 }
 
-// 270分プラン：お支払いのあと、Squareに120分（平日用）の予約を2つ作る（2026-12追加）
+// 270分プラン：お支払いのあと、Squareに予約を作る（2026-12追加・12/4 作り方を変更）
+//   ① まず「270分貸切＋喫茶室」の予約を1つ（4時間半）で入れる
+//      → カレンダーに正しい名前と金額で出て、お客様への確認メールも1通になる
+//   ② Squareに断られたら（間の清掃30分にぶつかる等）、2つに分けて入れる
+//      1枠目：270分のサービス（120分に縮めて）／だめなら120分（平日用）のサービス　… お客様を結びつける
+//      2枠目：「（2枠目）」の0円サービス／なければ120分（平日用）のサービス　… お客様を結びつけない（確認メールを2通にしないため）
 //   お客様情報の探し方・作り方は、ふつうの予約（createBookingFromHold）と同じ
 async function createBookings270(h) {
+  const segLabel = i => h.label + '（' + (i + 1) + '枠目）';
   const failSeg = (i, errors, reason) => {
     try {
       const fails = loadFailures();
       fails.push({ at: new Date().toISOString(), name: h.name, tel: h.tel, email: h.email,
-        label: h.label + '（' + (i + 1) + '枠目）', people: h.people, start_at: h.segs[i].start_at, errors: errors || null });
+        label: segLabel(i), people: h.people, start_at: h.segs[i].start_at, errors: errors || null });
       saveFailures(fails);
     } catch (e) {}
-    notifyFailure(Object.assign({}, h, { start_at: h.segs[i].start_at, label: h.label + '（' + (i + 1) + '枠目）' }), reason);
+    notifyFailure(Object.assign({}, h, { start_at: h.segs[i].start_at, label: segLabel(i) }), reason);
   };
   let okCount = 0;
   try {
@@ -715,53 +726,80 @@ async function createBookings270(h) {
     }
     const isCustomerError = r => !r.ok && JSON.stringify(r.data.errors || []).includes('customer_id');
     let remadeCustomer = false;
-    for (let i = 0; i < h.segs.length; i++) {
-      const s = h.segs[i];
-      try {
-        const co = await sq('GET', '/v2/catalog/object/' + s.variation);
-        const version = co.data.object && co.data.object.version;
-        if (!version) { failSeg(i, co.data.errors, '決済は完了しましたが、' + (i + 1) + '枠目の予約に使うメニューが見つからず、Squareに予約を作成できませんでした。'); continue; }
-        const booking = {
-          location_id: locId,
-          start_at: s.start_at,
-          customer_note: i === 0 ? (h.note || '') : '',
-          seller_note: 'Webサイト予約【決済済み】' + h.label + '（' + (i + 1) + '枠目／2枠セット）' + h.people + '名 / ' + h.name + '様 / TEL:' + h.tel
-            + (h.email ? ' / ' + h.email : '') + (h.addr ? ' / ご住所:' + h.addr : '')
-            + ' / お支払いは1枠目と2枠目の合計で1回 / 規約・キャンセルポリシー同意:済(' + (h.terms_agreed_at || '日時不明') + ')',
-          appointment_segments: [{ team_member_id: s.team, service_variation_id: s.variation, service_variation_version: version }]
-        };
-        if (customerId) booking.customer_id = customerId;
-        const key = 'bk-' + h.id + '-s' + i;
-        let br = await sq('POST', '/v2/bookings', { idempotency_key: key, booking });
-        if (isCustomerError(br)) {
-          await new Promise(r => setTimeout(r, 3000));
-          br = await sq('POST', '/v2/bookings', { idempotency_key: key + '-r1', booking });
+    const versionOf = async vid => {
+      if (!vid) return null;
+      const co = await sq('GET', '/v2/catalog/object/' + vid);
+      return (co.data.object && co.data.object.version) || null;
+    };
+    const noteBase = ' / ' + h.name + '様 / TEL:' + h.tel + (h.email ? ' / ' + h.email : '') + (h.addr ? ' / ご住所:' + h.addr : '')
+      + ' / 規約・キャンセルポリシー同意:済(' + (h.terms_agreed_at || '日時不明') + ')';
+    // 予約を1つ作る（お客様を結びつける時は、お客様が見つからないエラーのやり直しもする）
+    const tryBook = async (key, start, team, vid, minutes, withCustomer, sellerNote, customerNote) => {
+      const version = await versionOf(vid);
+      if (!version) return { ok: false, data: { errors: [{ detail: 'メニューが見つかりません: ' + vid }] } };
+      const seg = { team_member_id: team, service_variation_id: vid, service_variation_version: version };
+      if (minutes) seg.duration_minutes = minutes;
+      const booking = { location_id: locId, start_at: start, seller_note: sellerNote, customer_note: customerNote || '', appointment_segments: [seg] };
+      if (withCustomer && customerId) booking.customer_id = customerId;
+      let br = await sq('POST', '/v2/bookings', { idempotency_key: key, booking });
+      if (withCustomer && isCustomerError(br)) {
+        await new Promise(r => setTimeout(r, 3000));
+        br = await sq('POST', '/v2/bookings', { idempotency_key: key + '-r1', booking });
+      }
+      if (withCustomer && isCustomerError(br) && !remadeCustomer) {
+        remadeCustomer = true;
+        const cr2 = await sq('POST', '/v2/customers', Object.assign({ idempotency_key: 'cus2-' + h.id, note: 'Webサイト予約' }, custFields()));
+        const newId = cr2.data.customer && cr2.data.customer.id;
+        if (newId) {
+          customerId = newId; booking.customer_id = newId;
+          await new Promise(r => setTimeout(r, 2000));
+          br = await sq('POST', '/v2/bookings', { idempotency_key: key + '-r2', booking });
         }
-        if (isCustomerError(br) && !remadeCustomer) {
-          remadeCustomer = true;
-          const cr2 = await sq('POST', '/v2/customers', Object.assign({ idempotency_key: 'cus2-' + h.id, note: 'Webサイト予約' }, custFields()));
-          const newId = cr2.data.customer && cr2.data.customer.id;
-          if (newId) {
-            customerId = newId; booking.customer_id = newId;
-            await new Promise(r => setTimeout(r, 2000));
-            br = await sq('POST', '/v2/bookings', { idempotency_key: key + '-r2', booking });
+      }
+      return br;
+    };
+
+    // ① 270分の予約を1つで入れる
+    const s0 = h.segs[0];
+    const one = await tryBook('bk-' + h.id + '-one', s0.start_at, s0.team, h.variation, 0, true,
+      'Webサイト予約【決済済み】' + h.label + ' ' + h.people + '名 / 4時間半（2枠分・間の30分もご利用可）' + noteBase, h.note || '');
+    if (one.ok) { okCount = 2; }
+    else {
+      console.error('270分プラン：1つの予約では入らなかったため、2つに分けて入れます:', JSON.stringify(one.data.errors || one.data).slice(0, 300));
+      // ② 2つに分けて入れる
+      const cat = await findKissa270().catch(() => ({}));
+      const room = KISSA270_PLANS[h.plan];
+      const second = cat[room + '_2nd'];
+      for (let i = 0; i < h.segs.length; i++) {
+        const s = h.segs[i];
+        const note = 'Webサイト予約【決済済み】' + h.label + '（' + (i + 1) + '枠目／2枠セット）' + h.people + '名'
+          + (i === 1 ? ' / お支払いは1枠目にまとめて済み' : '') + noteBase;
+        let br;
+        try {
+          if (i === 0) {
+            br = await tryBook('bk-' + h.id + '-s0a', s.start_at, s.team, h.variation, 120, true, note, h.note || '');
+            if (!br.ok) br = await tryBook('bk-' + h.id + '-s0', s.start_at, s.team, s.variation, 0, true, note, h.note || '');
+          } else {
+            br = second ? await tryBook('bk-' + h.id + '-s1a', s.start_at, s.team, second.id, 120, false, note, '') : { ok: false, data: {} };
+            if (!br.ok) br = await tryBook('bk-' + h.id + '-s1', s.start_at, s.team, s.variation, 0, false, note, '');
           }
+        } catch (e) {
+          console.error('[要対応] 270分プラン：' + (i + 1) + '枠目の予約作成で例外:', String(e));
+          failSeg(i, [{ detail: '予約作成中にエラー（作成できたか不明）: ' + String(e).slice(0, 200) }],
+            '270分プランの' + (i + 1) + '枠目の予約作成中にエラーが起きたため、予約が作れたかどうか分かりません。Squareのカレンダーを確認してください。');
+          continue;
         }
         if (br.ok) okCount++;
         else {
           console.error('[要対応] 270分プラン：決済済みだが' + (i + 1) + '枠目の予約作成に失敗:', h.name, s.start_at, JSON.stringify(br.data.errors || br.data));
           failSeg(i, br.data.errors, '決済は完了しましたが、270分プランの' + (i + 1) + '枠目を、Squareに予約できませんでした（その枠がすでに埋まっていた等）。');
         }
-      } catch (e) {
-        console.error('[要対応] 270分プラン：' + (i + 1) + '枠目の予約作成で例外:', String(e));
-        failSeg(i, [{ detail: '予約作成中にエラー（作成できたか不明）: ' + String(e).slice(0, 200) }],
-          '270分プランの' + (i + 1) + '枠目の予約作成中にエラーが起きたため、予約が作れたかどうか分かりません。Squareのカレンダーを確認してください。');
       }
     }
   } catch (e) {
     console.error('[要対応] 270分プラン：予約作成で例外:', String(e));
     failSeg(0, [{ detail: '予約作成中にエラー（作成できたか不明）: ' + String(e).slice(0, 200) }],
-      '270分プランの予約作成中にエラーが起きたため、予約が作れたかどうか分かりません。Squareのカレンダーで2枠とも確認してください。');
+      '270分プランの予約作成中にエラーが起きたため、予約が作れたかどうか分かりません。Squareのカレンダーで確認してください。');
   }
   if (okCount > 0) {
     notifyStore(h);
