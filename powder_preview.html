@@ -513,6 +513,7 @@
   .pw-sum{background:var(--cream2);border-radius:10px;padding:10px 12px;margin:14px 0 6px;font-size:13px;line-height:1.9;}
   .pw-sum .r{display:flex;justify-content:space-between;}
   .pw-sum .t{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:800;font-size:15px;}
+  .pw-opt .pw-more{display:inline-block;margin-top:8px;padding:6px 16px;font-size:12.5px;}
   .pw-fixed{font-size:12px;color:var(--sub);margin:2px 0 8px;line-height:1.7;}
   .pw-tot{display:block;color:var(--ember);font-weight:800;font-size:13px;}
   .pv-done{background:#eef6f0;border:1px solid #b9d8c3;color:#2f6b4a;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;margin-top:10px;display:none;}
@@ -857,6 +858,7 @@
           <div class="pw-name">パウダールーム45分</div>
           <div class="pw-price">1名 <b>¥1,000</b>（税込）<span class="pw-tot" data-p="1000"></span></div>
           <div class="pw-note">サウナは120分ギリギリまで。<br>そのあとは別室のパウダールームで、髪を乾かしたり、お化粧をしたり、時間を気にせずゆっくり身支度できます。</div>
+          <button type="button" class="gal-open plan-info pw-more" data-room="powder_room">詳しく見る</button>
         </div></div>
       </label>
       <label class="pw-opt best" data-k="set">
@@ -867,6 +869,7 @@
           <div class="pw-price">1名 <b>¥1,500</b>（税込）<span class="pw-tot" data-p="1500"></span></div>
           <div class="pw-note">上のパウダールームに、おでん缶・ポカリスエット・オロナミンCが付きます。</div>
           <div class="pw-plus">パウダールームのみ＋¥500</div>
+          <button type="button" class="gal-open plan-info pw-more" data-room="powder_set">詳しく見る</button>
         </div></div>
       </label>
       <label class="pw-opt" data-k="none">
@@ -1604,6 +1607,8 @@
     amaterasu: { title: "天照 AMATERASU", video: ["amaterasu_video.mp4","amaterasu_video.webm","amaterasu.jpg"], list: [["amaterasu.jpg","天照"],["amaterasu_sauna.jpg","サウナ室"],["amaterasu_coldbath.jpg","水風呂"],["amaterasu_outdoor.jpg","外気浴スペース"],["amaterasu_onsen.jpg","温泉"],["amaterasu_changing.jpg","脱衣所"],["amaterasu_water.jpg","ウォーターサーバー"]] },
     tsukuyomi: { title: "月読 TSUKUYOMI", video: ["tsukuyomi_video.mp4","tsukuyomi_video.webm","tsukuyomi.jpg"], list: [["tsukuyomi.jpg","月読"],["tsukuyomi_sauna.jpg","サウナ室"],["tsukuyomi_coldbath.jpg","水風呂"],["tsukuyomi_outdoor.jpg","外気浴スペース"],["tsukuyomi_onsen.jpg","温泉"],["tsukuyomi_changing.jpg","脱衣所"],["tsukuyomi_water.jpg","ウォーターサーバー"]] },
     ryokan180: { title: "180分旅館", list: [["ryokan180_plus60.jpg","","180分旅館 ＋60分で、これ全部。コーヒー・お茶、アイスバー、お菓子、レトロゲーム、パウダールーム"]] },
+    powder_room: { title: "パウダールーム45分", list: [["powder_room.webp","","パウダールーム45分。サウナは120分ギリギリまで楽しめる。そのあとは別室のパウダールームで身支度。1名1,000円（税込）"]] },
+    powder_set: { title: "パウダールーム45分＋おでん缶・ドリンク2本", list: [["powder_set.webp","","おすすめ。パウダールーム45分＋おでん缶・ドリンク2本。オロナミンCとポカリスエットでオロポにもできます。1名1,500円（税込）"]] },
     kissa270: { title: "270分貸切＋喫茶室", list: [["kissa270.webp","","平日限定・2名様から。270分（4時間半）、2枠分の料金で＋30分、さらに喫茶室も。コーヒー・お茶飲み放題、アイスバー、お菓子、レトロゲーム、浴衣の貸し出し"]] }
   };
   const ov = document.getElementById("galOverlay"), track = document.getElementById("galTrack");
@@ -1647,7 +1652,7 @@
   function stopVideo(){ const vid = document.getElementById("galVideo"), pb = document.getElementById("galPlay"); if(vid && !vid.paused){ vid.pause(); if(pb) pb.style.display = ""; } }
   function close(){ stopVideo(); ov.classList.remove("open"); document.body.style.overflow = savedOverflow; track.innerHTML = ""; }
   function go(d){ const i = Math.max(0, Math.min(total - 1, current() + d)); track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" }); }
-  document.querySelectorAll(".gal-open").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); open(b.dataset.room); }));  // プランのカードの中のボタンは、押してもプランを選んだことにしない
+  document.querySelectorAll(".gal-open").forEach(b => b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open(b.dataset.room); }));  // プランのカードの中のボタンは、押してもプランを選んだことにしない
   document.getElementById("galClose").addEventListener("click", close);
   document.getElementById("galPrev").addEventListener("click", () => go(-1));
   document.getElementById("galNext").addEventListener("click", () => go(1));
