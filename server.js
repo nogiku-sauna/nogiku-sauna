@@ -124,9 +124,9 @@ function pickVariation(plan, people, startAtUtc) {
 //   ・お支払いは、Squareに登録した「【平日限定】270分貸切＋喫茶室【天照／月読】」の商品で1回だけ
 //   ・空きの確認は、120分（平日用）の枠が2つ続けて空いているかで行う
 //   ・Squareのカレンダーには、まず270分の予約を1つで書き込み、断られたら2つに分けて書き込む（createBookings270）
-//   ・KISSA270_PUBLIC が false の間は、管理画面と同じ合言葉（key）を付けた試運転ページからしか予約できない
+//   ・KISSA270_PUBLIC を false にすると、管理画面と同じ合言葉（key）を付けた時しか予約できなくなる（試運転用）
 // ==========================================================================
-const KISSA270_PUBLIC = false;
+const KISSA270_PUBLIC = true;              // 2026-12-05 公開（予約ページ booking.html から予約できる）
 const KISSA270_PLANS = { kissa270_amaterasu: 'amaterasu', kissa270_tsukuyomi: 'tsukuyomi' };
 const KISSA270_STARTS = { amaterasu: ['11:00', '13:30', '16:00'], tsukuyomi: ['09:30', '12:00', '14:30'] };
 const KISSA270_GAP_MIN = 150;            // 1枠目の開始から2枠目の開始まで（120分＋清掃30分）
@@ -1305,7 +1305,7 @@ function sumVisits(from, to, p) {
 // 予約ページの中で見られたもの（180分旅館とは？／部屋の写真・動画）。日ごと・項目ごとの人数だけを残す
 //   views.json = { "2026-10-17": { "r180": 3, "ama_photo": 5, ... } }
 const VIEWS_PATH = path.join(__dirname, 'views.json');
-const VIEW_KEYS = { r180: '180分旅館とは？', ama_photo: 'アマテラス　写真', ama_video: 'アマテラス　動画', tsu_photo: 'ツクヨミ　写真', tsu_video: 'ツクヨミ　動画',
+const VIEW_KEYS = { r180: '180分旅館とは？', ama_photo: 'アマテラス　写真', ama_video: 'アマテラス　動画', tsu_photo: 'ツクヨミ　写真', tsu_video: 'ツクヨミ　動画', k270: '270分貸切とは？',
   top_ama: 'トップ「天照を詳しく見る」', top_tsu: 'トップ「月読を詳しく見る」', top_r180: 'トップ「180分旅館を詳しく見る」',
   r180p_ama: '180分旅館ページ「天照を詳しく見る」', r180p_tsu: '180分旅館ページ「月読を詳しく見る」' };
 const VIEW_CLICK = { top_ama: 1, top_tsu: 1, top_r180: 1, r180p_ama: 1, r180p_tsu: 1 };  // これは「押された回数」で数える
@@ -3052,7 +3052,7 @@ const server = http.createServer((req, res) => {
           idempotency_key: 'pl270-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
           order: { location_id: locId, line_items: [{ quantity: '1', catalog_object_id: pay.id,
             note: (name ? name + '様 ' : '') + when.slice(5) + ' ' + people + '名（2枠）' }] },
-          checkout_options: { redirect_url: 'https://nogikusauna.com/test270.html?paid=1', ask_for_shipping_address: false },
+          checkout_options: { redirect_url: 'https://nogikusauna.com/booking.html?paid=1', ask_for_shipping_address: false },
           pre_populated_data: Object.keys(prefill).length ? prefill : undefined,
           payment_note: name + '様 ' + label + ' ' + people + '名 ' + when + '(JST)〜4時間半'
         };

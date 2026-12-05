@@ -252,8 +252,17 @@
 
   .plan-cards{
     display:flex;
+    flex-wrap:wrap;
     gap:12px;
   }
+  /* 【平日限定】270分貸切＋喫茶室（2026-12追加）：上の2つを合わせた横幅いっぱいで、目立たせる */
+  .plan-card.wide{flex-basis:100%;position:relative;border-color:var(--ember);background:linear-gradient(180deg,#fff8ec 0%,var(--cream2) 100%);padding:22px 16px 18px;}
+  .plan-card.wide .plan-badge{display:inline-block;background:var(--ember);color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;border-radius:100px;padding:4px 14px;margin-bottom:8px;}
+  .plan-card.wide .plan-title{font-size:18px;}
+  .plan-card.wide .plan-sub{font-size:12.5px;line-height:1.7;color:var(--ink);}
+  .plan-card.wide .plan-sub2{font-size:12px;color:var(--sub);margin-top:2px;}
+  .plan-card.wide .nw{display:inline-block;}
+  .num-chip.off{opacity:.35;cursor:not-allowed;}
   .plan-card{
     flex:1;
     background:var(--cream2);
@@ -737,6 +746,13 @@
         <div class="plan-sub">120分貸切サウナ＋60分旅館休憩</div>
         <button type="button" class="gal-open plan-info" data-room="ryokan180">180分旅館とは？</button>
       </div>
+      <div class="plan-card wide" data-plan="270min">
+        <div class="plan-badge">平日限定でお得！！</div>
+        <div class="plan-title">270分貸切＋喫茶室</div>
+        <div class="plan-sub"><span class="nw">サウナ・温泉と喫茶室を、</span><span class="nw">自由に行ったり来たり</span></div>
+        <div class="plan-sub2">アイス・コーヒー・お菓子付き</div>
+        <button type="button" class="gal-open plan-info" data-room="kissa270">270分貸切とは？</button>
+      </div>
     </div>
     <p class="step-alert" id="planAlert">まず、こちらでご利用プランをお選びください。</p>
   </div>
@@ -1037,7 +1053,17 @@
       card.classList.add("selected");
       selectedPlan = card.dataset.plan;
       clearWarn();
-      document.getElementById("numSub").textContent = "ご利用になる人数をお選びください";
+      // 270分貸切＋喫茶室は2名様から（1名は選べないようにする）
+      const chip1 = document.querySelector('.num-chip[data-n="1"]');
+      if(chip1) chip1.classList.toggle("off", selectedPlan === "270min");
+      if(selectedPlan === "270min" && selectedNum === "1"){
+        selectedNum = null;
+        if(chip1) chip1.classList.remove("selected");
+      }
+      document.getElementById("numSub").textContent = selectedPlan === "270min"
+        ? "ご利用になる人数をお選びください（このプランは2名様からです）"
+        : "ご利用になる人数をお選びください";
+      if(selectedNum) document.getElementById("daySub").textContent = daySubText();
       runSearch();
     });
   });
@@ -1047,14 +1073,21 @@
   document.querySelectorAll(".num-chip").forEach(chip => {
     chip.addEventListener("click", () => {
       if(!selectedPlan){ warnStep("planSection", "planAlert"); return; }
+      if(chip.classList.contains("off")) return;   // 270分貸切＋喫茶室で1名は選べない
       document.querySelectorAll(".num-chip").forEach(c => c.classList.remove("selected"));
       chip.classList.add("selected");
       selectedNum = chip.dataset.n;
       clearWarn();
-      document.getElementById("daySub").textContent = "ご希望の日にちをお選びください（本日から14日先まで）";
+      document.getElementById("daySub").textContent = daySubText();
       runSearch();
     });
   });
+
+  function daySubText(){
+    return selectedPlan === "270min"
+      ? "ご希望の日にちをお選びください（このプランは平日のみ・本日から14日先まで）"
+      : "ご希望の日にちをお選びください（本日から14日先まで）";
+  }
 
   // ---- 日付チップ ----
   let selectedDate = null;
@@ -1118,12 +1151,30 @@
     // 本物の空き状況をAPIに問い合わせる
     (async () => {
       const isPlan180 = selectedPlan === "180min";
+      const is270 = selectedPlan === "270min";
       let dataA = { slots: [] }, dataT = { slots: [] };
       let okA = false, okT = false;
+      // 270分貸切＋喫茶室は平日だけ。土日祝は問い合わせずに案内を出す
+      if(is270 && judgeType(selectedDate) === "weekend"){
+        if(myToken !== searchToken) return;
+        loading.style.display = "none";
+        body.style.display = "block";
+        const tagW = document.getElementById("resultTag");
+        tagW.className = "result-tag weekend";
+        tagW.textContent = "270分貸切＋喫茶室 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        document.getElementById("priceAmaterasu").innerHTML = "";
+        document.getElementById("priceTsukuyomi").innerHTML = "";
+        renderSlots("amaterasu", [], "270", false, "このプランは平日限定です。平日の日にちをお選びください。");
+        renderSlots("tsukuyomi", [], "270", false, "このプランは平日限定です。平日の日にちをお選びください。");
+        return;
+      }
       try {
+        const slotUrl = room => is270
+          ? `${API_BASE}/slots270?plan=kissa270_${room}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`
+          : `${API_BASE}/slots?plan=${planKey(room, isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`;
         const [ra, rt] = await Promise.all([
-          fetch(`${API_BASE}/slots?plan=${planKey("amaterasu", isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`),
-          fetch(`${API_BASE}/slots?plan=${planKey("tsukuyomi", isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`)
+          fetch(slotUrl("amaterasu")),
+          fetch(slotUrl("tsukuyomi"))
         ]);
         okA = ra.ok; okT = rt.ok;
         dataA = await ra.json();
@@ -1140,7 +1191,13 @@
       body.style.display = "block";
 
       const tag = document.getElementById("resultTag");
-      if(isPlan180){
+      if(is270){
+        tag.className = "result-tag weekday";
+        tag.textContent = "270分貸切＋喫茶室 ・ 平日限定 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        const priceHtml = d => (d && d.price != null) ? `<span class="now">¥${Number(d.price).toLocaleString()}</span>` : "";
+        document.getElementById("priceAmaterasu").innerHTML = priceHtml(dataA);
+        document.getElementById("priceTsukuyomi").innerHTML = priceHtml(dataT);
+      } else if(isPlan180){
         tag.className = "result-tag weekday";
         tag.textContent = "180分旅館 ・ 曜日にかかわらず同料金 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
         const p180 = PRICING180[selectedNum];
@@ -1156,8 +1213,10 @@
       }
       const errA = !okA || !dataA || !Array.isArray(dataA.slots) || dataA.error;
       const errT = !okT || !dataT || !Array.isArray(dataT.slots) || dataT.error;
-      renderSlots("amaterasu", dataA.slots || [], isPlan180, errA);
-      renderSlots("tsukuyomi", dataT.slots || [], isPlan180, errT);
+      const mode = is270 ? "270" : isPlan180;
+      const holidayMsg = "このプランは平日限定です。平日の日にちをお選びください。";
+      renderSlots("amaterasu", dataA.slots || [], mode, errA, is270 && dataA && dataA.holiday ? holidayMsg : "");
+      renderSlots("tsukuyomi", dataT.slots || [], mode, errT, is270 && dataT && dataT.holiday ? holidayMsg : "");
     })();
   }
 
@@ -1172,11 +1231,14 @@
     }
   }
 
-  function renderSlots(room, slots, isPlan180, isError){
+  // isPlan180 … true＝180分旅館、"270"＝270分貸切＋喫茶室、false＝120分
+  function renderSlots(room, slots, isPlan180, isError, noneMsg){
+    const is270 = isPlan180 === "270";
+    if(is270) isPlan180 = false;
     const wrap = document.getElementById(room === "amaterasu" ? "slotsAmaterasu" : "slotsTsukuyomi");
     const titleEl = document.getElementById(room === "amaterasu" ? "titleAmaterasu" : "titleTsukuyomi");
     const baseTitle = room === "amaterasu" ? "天照 AMATERASU" : "月読 TSUKUYOMI";
-    titleEl.textContent = isPlan180 ? baseTitle + "（180分旅館）" : baseTitle;
+    titleEl.textContent = is270 ? baseTitle + "（270分貸切＋喫茶室）" : (isPlan180 ? baseTitle + "（180分旅館）" : baseTitle);
     const roomName = room === "amaterasu" ? "天照" : "月読";
 
     wrap.innerHTML = "";
@@ -1190,11 +1252,11 @@
     if(!slots.length){
       const none = document.createElement("div");
       none.style.cssText = "font-size:12.5px;color:var(--sub);";
-      none.textContent = "この日は空きがありません";
+      none.textContent = noneMsg || (is270 ? "この日は、4時間半とれる空きがありません" : "この日は空きがありません");
       wrap.appendChild(none);
       return;
     }
-    const durMin = isPlan180 ? 180 : 120;
+    const durMin = is270 ? 270 : (isPlan180 ? 180 : 120);
     const fmt = d => d.toLocaleTimeString("ja-JP", {hour:"2-digit", minute:"2-digit", timeZone:"Asia/Tokyo"});
     slots.forEach(slot => {
       const s = new Date(slot.start_at);
@@ -1204,7 +1266,7 @@
       btn.type = "button";
       btn.className = "slot-btn";
       btn.textContent = label + " 空";
-      btn.addEventListener("click", () => openConfirm(room, roomName, slot.start_at, slot.team, label, isPlan180));
+      btn.addEventListener("click", () => openConfirm(room, roomName, slot.start_at, slot.team, label, isPlan180, is270));
       wrap.appendChild(btn);
     });
   }
@@ -1246,10 +1308,10 @@
     }
   }
 
-  function openConfirm(room, roomName, startIso, team, timeLabel, isPlan180){
-    pending = { room, startIso, team, isPlan180, people: selectedNum, roomName, timeLabel };
+  function openConfirm(room, roomName, startIso, team, timeLabel, isPlan180, is270){
+    pending = { room, startIso, team, isPlan180, is270: !!is270, people: selectedNum, roomName, timeLabel };
     const dateLabel = fmtDate(selectedDate);
-    const planLabel = isPlan180 ? "（180分旅館）" : "";
+    const planLabel = is270 ? "（270分貸切＋喫茶室）" : (isPlan180 ? "（180分旅館）" : "");
     confirmDetail.textContent = `${selectedNum}名・${dateLabel}・${roomName}${planLabel}・${timeLabel}でよろしいですか？`;
     confirmStep1.style.display = "";
     confirmStep2.style.display = "none";
@@ -1349,7 +1411,7 @@
   // 【1画面目】はい、進む → 【2画面目】お客様情報へ
   confirmNext.addEventListener("click", () => {
     if(!pending) return;
-    const planLabel = pending.isPlan180 ? "（180分旅館）" : "";
+    const planLabel = pending.is270 ? "（270分貸切＋喫茶室）" : (pending.isPlan180 ? "（180分旅館）" : "");
     document.getElementById("confirmSummary").textContent =
       `${pending.people}名・${fmtDate(selectedDate)}・${pending.roomName}${planLabel}・${pending.timeLabel}`;
     confirmStep1.style.display = "none";
@@ -1357,7 +1419,9 @@
     loadGuest();
     // この時点で枠を確保しておく（入力中に他の人へ取られないように）
     confirmGo.disabled = true;
-    fetch(`${API_BASE}/hold?start_at=${encodeURIComponent(pending.startIso)}&team=${encodeURIComponent(pending.team || "")}&plan=${planKey(pending.room, pending.isPlan180)}&people=${pending.people}${holdId ? "&prev=" + holdId : ""}${utmParam}`)
+    const holdPath = pending.is270 ? "/hold270" : "/hold";
+    const holdPlan = pending.is270 ? "kissa270_" + pending.room : planKey(pending.room, pending.isPlan180);
+    fetch(`${API_BASE}${holdPath}?start_at=${encodeURIComponent(pending.startIso)}&team=${encodeURIComponent(pending.team || "")}&plan=${holdPlan}&people=${pending.people}${holdId ? "&prev=" + holdId : ""}${utmParam}`)
       .then(r => r.json())
       .then(d => {
         confirmGo.disabled = false;
@@ -1437,12 +1501,12 @@
     confirmGo.disabled = true;
     confirmGo.textContent = "予約枠を確保しています…";
     try {
-      const plan = planKey(p.room, p.isPlan180);
+      const plan = p.is270 ? "kissa270_" + p.room : planKey(p.room, p.isPlan180);
       const q = new URLSearchParams({
         plan, people: p.people, start_at: p.startIso, team: p.team || "",
         name, last_name: lastName, first_name: firstName, tel: telSend, email, addr, note, zip, hold: holdId || "", utm: utmTag, ref: refTag, fu: srcParams.fu, fr: srcParams.fr, lu: srcParams.lu, lr: srcParams.lr, terms: "1"
       });
-      const r = await fetch(`${API_BASE}/book`, { method: "POST", body: q });
+      const r = await fetch(`${API_BASE}${p.is270 ? "/book270" : "/book"}`, { method: "POST", body: q });
       const data = await r.json();
       if(data && data.ok && data.url){
         nogikuHoldSave(data.hold_id || holdId);   // 決済ページから戻っても、ご本人として予約し直せるように
@@ -1469,7 +1533,8 @@
   const PHOTOS = {
     amaterasu: { title: "天照 AMATERASU", video: ["amaterasu_video.mp4","amaterasu_video.webm","amaterasu.jpg"], list: [["amaterasu.jpg","天照"],["amaterasu_sauna.jpg","サウナ室"],["amaterasu_coldbath.jpg","水風呂"],["amaterasu_outdoor.jpg","外気浴スペース"],["amaterasu_onsen.jpg","温泉"],["amaterasu_changing.jpg","脱衣所"],["amaterasu_water.jpg","ウォーターサーバー"]] },
     tsukuyomi: { title: "月読 TSUKUYOMI", video: ["tsukuyomi_video.mp4","tsukuyomi_video.webm","tsukuyomi.jpg"], list: [["tsukuyomi.jpg","月読"],["tsukuyomi_sauna.jpg","サウナ室"],["tsukuyomi_coldbath.jpg","水風呂"],["tsukuyomi_outdoor.jpg","外気浴スペース"],["tsukuyomi_onsen.jpg","温泉"],["tsukuyomi_changing.jpg","脱衣所"],["tsukuyomi_water.jpg","ウォーターサーバー"]] },
-    ryokan180: { title: "180分旅館", list: [["ryokan180_plus60.jpg","","180分旅館 ＋60分で、これ全部。コーヒー・お茶、アイスバー、お菓子、レトロゲーム、パウダールーム"]] }
+    ryokan180: { title: "180分旅館", list: [["ryokan180_plus60.jpg","","180分旅館 ＋60分で、これ全部。コーヒー・お茶、アイスバー、お菓子、レトロゲーム、パウダールーム"]] },
+    kissa270: { title: "270分貸切＋喫茶室", list: [["kissa270.webp","","平日限定・2名様から。270分（4時間半）、2枠分の料金で＋30分、さらに喫茶室も。コーヒー・お茶飲み放題、アイスバー、お菓子、レトロゲーム、浴衣の貸し出し"]] }
   };
   const ov = document.getElementById("galOverlay"), track = document.getElementById("galTrack");
   const countEl = document.getElementById("galCount");
@@ -1489,6 +1554,7 @@
     const g = PHOTOS[room]; if(!g) return;
     curRoom = room;
     if(room === "ryokan180") sendView("r180");
+    if(room === "kissa270") sendView("k270");
     document.getElementById("galTitle").textContent = g.title;
     // 1枚目は動画（押したときだけ読み込んで再生。音なし）
     const v = g.video;
