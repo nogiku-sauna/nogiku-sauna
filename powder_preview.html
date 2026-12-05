@@ -513,7 +513,8 @@
   .pw-sum{background:var(--cream2);border-radius:10px;padding:10px 12px;margin:14px 0 6px;font-size:13px;line-height:1.9;}
   .pw-sum .r{display:flex;justify-content:space-between;}
   .pw-sum .t{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:800;font-size:15px;}
-  .pw-fixed{font-size:12px;color:var(--sub);margin:2px 0 10px;}
+  .pw-fixed{font-size:12px;color:var(--sub);margin:2px 0 8px;line-height:1.7;}
+  .pw-tot{display:block;color:var(--ember);font-weight:800;font-size:13px;}
   .pv-done{background:#eef6f0;border:1px solid #b9d8c3;color:#2f6b4a;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;margin-top:10px;display:none;}
   .sq-head{padding:22px 22px 16px;text-align:center;border-bottom:1px solid var(--line);}
   .sq-h1{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--ink);}
@@ -847,31 +848,32 @@
   <div class="confirm-box sq-box" id="confirmStep3" style="display:none;">
     <div class="sq-head">
       <div class="sq-h1">ご一緒にいかがですか？</div>
-      <div class="sq-h2">サウナのあとに、もうひと休み。</div>
+      <div class="sq-h2">120分を、サウナと温泉にたっぷり使いきりませんか。</div>
     </div>
     <div class="sq-scroll">
+      <label class="pw-opt" data-k="room">
+        <input type="radio" name="pw" value="room">
+        <div class="pw-row"><span class="pw-dot"></span><div>
+          <div class="pw-name">パウダールーム45分</div>
+          <div class="pw-price">1名 <b>¥1,000</b>（税込）<span class="pw-tot" data-p="1000"></span></div>
+          <div class="pw-note">サウナは120分ギリギリまで。<br>そのあとは別室のパウダールームで、髪を乾かしたり、お化粧をしたり、時間を気にせずゆっくり身支度できます。</div>
+        </div></div>
+      </label>
       <label class="pw-opt best" data-k="set">
         <input type="radio" name="pw" value="set">
         <div class="pw-row"><span class="pw-dot"></span><div>
           <div class="pw-badge">おすすめ</div>
           <div class="pw-name">パウダールーム45分＋おでん缶・ドリンク2本</div>
-          <div class="pw-price">1名 <b>¥1,500</b>（税込）</div>
-          <div class="pw-note">おでん缶・ポカリスエット・オロナミンC付き。湯上がりの水分補給と、ちょっとした小腹満たしにどうぞ。</div>
-          <div class="pw-plus">パウダールームのみ＋¥500で、3点が付きます</div>
-        </div></div>
-      </label>
-      <label class="pw-opt" data-k="room">
-        <input type="radio" name="pw" value="room">
-        <div class="pw-row"><span class="pw-dot"></span><div>
-          <div class="pw-name">パウダールーム45分</div>
-          <div class="pw-price">1名 <b>¥1,000</b>（税込）</div>
-          <div class="pw-note">髪を乾かしたり、身支度を整えたりと、ゆっくりお過ごしください。</div>
+          <div class="pw-price">1名 <b>¥1,500</b>（税込）<span class="pw-tot" data-p="1500"></span></div>
+          <div class="pw-note">上のパウダールームに、おでん缶・ポカリスエット・オロナミンCが付きます。</div>
+          <div class="pw-plus">パウダールームのみ＋¥500</div>
         </div></div>
       </label>
       <label class="pw-opt" data-k="none">
         <input type="radio" name="pw" value="none" checked>
         <div class="pw-row"><span class="pw-dot"></span><div><div class="pw-name">追加しない</div></div></div>
       </label>
+      <div class="pw-fixed">※お部屋（サウナ室）にも、パウダースペースはございます。こちらは、お部屋とは別のパウダールームをご利用いただけるプランです。</div>
       <div class="pw-fixed" id="pwFixed"></div>
       <div class="pw-sum" id="pwSum"></div>
       <div class="pv-done" id="pvDone">【試運転】ここで、Squareのお支払いページへ進みます。<br>この試運転ページでは、実際のお支払いや予約は行いません。</div>
@@ -1682,6 +1684,7 @@
     document.getElementById("confirmStep2").style.display = "none";
     document.getElementById("confirmStep3").style.display = "";
     document.getElementById("pwFixed").textContent = `※ご予約の人数分（${pending.people}名分）でのお申し込みとなります。`;
+    document.querySelectorAll(".pw-tot").forEach(el => { el.textContent = `${pending.people}名様で ＋${yen(Number(el.dataset.p) * Number(pending.people))}`; });
     document.querySelector('input[name="pw"][value="none"]').checked = true;
     done.style.display = "none";
     renderPw();
