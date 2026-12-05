@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script>if(location.protocol==="http:"&&/nogikusauna\.com$/.test(location.hostname))location.replace("https://nogikusauna.com"+location.pathname+location.search+location.hash);</script>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ご予約｜湯布院プライベートサウナ＆温泉 NOGIKU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream: #efe8d4;
+    --cream2: #e6ddc4;
+    --ink: #2b2620;
+    --sub: #83795f;
+    --line: #d9cfae;
+    --ember: #df571d;
+    --ember-hover: #e6713f;
+    --ember-soft: #df571d1a;
+    --ok: #3f7d5c;
+    --ok-bg: #e3ede4;
+    --warn-bg: #f5e6d8;
+    --warn-ink: #a8611f;
+
+    /* 天照（陽）*/
+    --sun-bg: #fbf3e0;
+    --sun-ink: #4a3414;
+    --sun-sub: #8a6d3c;
+    --sun-accent: #df571d;
+    --sun-line: #ecd9ab;
+
+    /* 月読（陰）*/
+    --moon-bg: #15151b;
+    --moon-ink: #ece8dd;
+    --moon-sub: #9a9fb0;
+    --moon-accent: #c3cbd9;
+    --moon-line: #2c2d38;
+
+    --font-display: "Shippori Mincho B1", "Hiragino Mincho ProN", serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:"Inter","Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,sans-serif;
+    line-height:1.75;
+  }
+  .btn, button.btn{
+    font-family:"PT Sans","Hiragino Sans","Yu Gothic",sans-serif;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 20px 70px;}
+
+  /* ---- header ---- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    padding:26px 0 10px;
+  }
+  header .mark{
+    width:64px;height:64px;border-radius:50%;
+    background:#fff;
+    border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px;
+  }
+  .menu-btn{
+    position:fixed;
+    right:20px;
+    top:20px;
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    background:#fff;
+    border:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    cursor:pointer;
+    z-index:200;
+    box-shadow:0 2px 10px rgba(43,38,32,.12);
+  }
+  .menu-btn span{
+    display:block;
+    width:18px;
+    height:2px;
+    background:var(--ink);
+    border-radius:2px;
+  }
+  .menu-btn:hover{border-color:var(--ember);}
+
+  .menu-panel{
+    position:fixed;
+    right:20px;
+    top:72px;
+    width:240px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:0 8px 24px rgba(43,38,32,.16);
+    padding:8px;
+    z-index:200;
+    display:none;
+  }
+  .menu-panel.open{display:block;}
+  .menu-panel a, .menu-panel button.menu-item{
+    display:block;
+    width:100%;
+    text-align:left;
+    padding:12px 14px;
+    border-radius:10px;
+    font-size:13.5px;
+    font-weight:700;
+    color:var(--ink);
+    text-decoration:none;
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .menu-panel a:hover, .menu-panel button.menu-item:hover{background:var(--cream2);}
+  .menu-panel .menu-primary{color:var(--ember);}
+  .menu-panel hr{border:none;border-top:1px solid var(--line);margin:6px 4px;}
+
+  /* ---- hero ---- */
+  .hero{
+    text-align:center;
+    padding:14px 0 34px;
+  }
+  .yinyang{
+    width:88px;
+    height:88px;
+    margin:0 auto 18px;
+    display:block;
+  }
+  .hero h1{
+    font-family:var(--font-display);
+    font-size:30px;
+    font-weight:800;
+    margin:0 0 10px;
+    letter-spacing:.06em;
+    color:var(--ink);
+  }
+  .hero p{
+    color:var(--sub);
+    font-size:13.5px;
+    margin:0;
+    letter-spacing:.03em;
+  }
+
+  /* ---- room intro cards ---- */
+  .room-intro{
+    border-radius:20px;
+    overflow:hidden;
+    margin-bottom:20px;
+    box-shadow:0 3px 14px rgba(43,38,32,.06);
+    border-top:3px solid transparent;
+  }
+  .room-intro.sun{
+    background:var(--sun-bg);
+    border:1px solid var(--sun-line);
+    border-top:3px solid var(--sun-accent);
+  }
+  .room-intro.moon{
+    background:var(--moon-bg);
+    border:1px solid var(--moon-line);
+    border-top:3px solid var(--moon-accent);
+  }
+  .room-intro.dusk{
+    background:linear-gradient(135deg, var(--sun-bg) 0%, var(--sun-bg) 46%, var(--moon-bg) 54%, var(--moon-bg) 100%);
+    border:1px solid var(--line);
+  }
+  .photo-placeholder{
+    width:100%;
+    aspect-ratio:16/9;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.05em;
+    text-align:center;
+    padding:10px;
+  }
+  .room-intro.sun .photo-placeholder{
+    background:repeating-linear-gradient(45deg, #f2e4c4, #f2e4c4 10px, #ecd9ab 10px, #ecd9ab 20px);
+    color:var(--sun-sub);
+  }
+  .room-intro.moon .photo-placeholder{
+    background:repeating-linear-gradient(45deg, #1c1d26, #1c1d26 10px, #23242f 10px, #23242f 20px);
+    color:var(--moon-sub);
+  }
+  .room-intro.dusk .photo-placeholder{
+    background:repeating-linear-gradient(45deg, #d8c9a0, #d8c9a0 10px, #23242f 10px, #23242f 20px);
+    color:var(--sub);
+  }
+  .room-intro .body{padding:20px 22px 24px;}
+  .room-intro h2{
+    font-family:var(--font-display);
+    font-size:21px;
+    margin:0 0 6px;
+    font-weight:700;
+    letter-spacing:.04em;
+  }
+  .room-intro.sun h2{color:var(--sun-ink);}
+  .room-intro.moon h2{color:var(--moon-ink);}
+  .room-intro.dusk h2{color:var(--ink);}
+  .room-intro .en{
+    font-size:10.5px;
+    letter-spacing:.16em;
+    font-weight:700;
+    margin-bottom:10px;
+  }
+  .room-intro.sun .en{color:var(--sun-accent);}
+  .room-intro.moon .en{color:var(--moon-accent);}
+  .room-intro.dusk .en{color:var(--sub);}
+  .room-intro p.copy{
+    font-size:13.5px;
+    margin:0;
+  }
+  .room-intro.sun p.copy{color:var(--sun-ink);}
+  .room-intro.moon p.copy{color:var(--moon-ink);}
+  .room-intro.dusk p.copy{color:var(--ink);}
+
+  /* ---- search panel ---- */
+  .panel{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:24px 22px;
+    margin:30px 0 20px;
+    box-shadow:0 3px 14px rgba(43,38,32,.06);
+  }
+  .panel h3{
+    font-family:var(--font-display);
+    font-size:17px;
+    margin:0 0 4px;
+    font-weight:700;
+    letter-spacing:.02em;
+  }
+  .panel .sub{font-size:12.5px;color:var(--sub);margin:0 0 20px;}
+
+  .plan-cards{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  /* 【平日限定】270分貸切＋喫茶室（2026-12追加）：上の2つを合わせた横幅いっぱいで、目立たせる */
+  .plan-card.wide{flex-basis:100%;position:relative;background:linear-gradient(180deg,#fff8ec 0%,var(--cream2) 100%);padding:22px 16px 18px;}
+  .plan-card.wide.selected{background:var(--ember-soft);}   /* 選んだ時だけ、ほかのカードと同じオレンジの枠・背景 */
+  .plan-card.wide .plan-badge{display:inline-block;background:var(--ember);color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;border-radius:100px;padding:4px 14px;margin-bottom:8px;}
+  .plan-card.wide .plan-title{font-size:18px;}
+  .plan-card.wide .plan-sub{font-size:12.5px;line-height:1.7;color:var(--ink);}
+  .plan-card.wide .plan-sub2{font-size:12px;color:var(--sub);margin-top:2px;}
+  .plan-card.wide .nw{display:inline-block;}
+  .num-chip.off{opacity:.35;cursor:not-allowed;}
+  .plan-card{
+    flex:1;
+    background:var(--cream2);
+    border:2px solid var(--line);
+    border-radius:16px;
+    padding:18px 14px;
+    text-align:center;
+    cursor:pointer;
+  }
+  .plan-card:hover{border-color:var(--ember);}
+  .plan-card.selected{background:var(--ember-soft);border-color:var(--ember);}
+  .plan-card .plan-title{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:4px;}
+  .plan-card .plan-sub{font-size:11.5px;color:var(--sub);}
+  .plan-card.selected .plan-title{color:var(--ember);}
+
+  .field-label{
+    font-size:12.5px;
+    color:var(--sub);
+    font-weight:700;
+    margin-bottom:10px;
+  }
+
+  .num-select{
+    display:flex;
+    gap:8px;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+  }
+  .num-chip{
+    flex:1;
+    min-width:52px;
+    text-align:center;
+    background:var(--cream2);
+    border:2px solid var(--line);
+    border-radius:12px;
+    padding:10px 0;
+    font-weight:800;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .num-chip.selected{background:var(--ember);border-color:var(--ember);color:#fff;}
+
+  .day-grid{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+    margin-bottom:6px;
+  }
+  .month-label{
+    grid-column:1 / -1;
+    font-size:11px;
+    color:var(--sub);
+    font-weight:700;
+    margin:2px 0 -2px;
+  }
+  .day-chip{
+    background:var(--cream2);
+    border:2px solid var(--line);
+    border-radius:12px;
+    padding:9px 2px 7px;
+    text-align:center;
+    cursor:pointer;
+  }
+  .day-chip .wd{font-size:10px;color:var(--sub);font-weight:700;}
+  .day-chip .num{font-size:15px;font-weight:800;color:var(--ink);margin-top:1px;}
+  .day-chip:hover{border-color:var(--ember);}
+  .day-chip.selected{background:var(--ember);border-color:var(--ember);}
+  .day-chip.selected .wd,.day-chip.selected .num{color:#fff;}
+  .day-chip.closed{opacity:.45;cursor:not-allowed;}
+
+  button.search-btn{
+    width:100%;
+    background:var(--ember);
+    color:#fff;
+    border:none;
+    border-radius:100px;
+    padding:15px;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    margin-top:20px;
+  }
+  button.search-btn:hover{background:var(--ember-hover);}
+  button.search-btn:disabled{background:var(--line);cursor:not-allowed;}
+
+  /* ---- results ---- */
+  #resultArea{display:none;}
+  .loading{
+    text-align:center;
+    color:var(--sub);
+    font-size:13px;
+    padding:20px 0;
+  }
+  .result-tag{
+    display:inline-block;
+    font-size:11.5px;
+    font-weight:800;
+    padding:3px 11px;
+    border-radius:20px;
+    margin-bottom:14px;
+  }
+  .result-tag.weekday{background:var(--ok-bg);color:var(--ok);}
+  .result-tag.weekend{background:var(--warn-bg);color:var(--warn-ink);}
+
+  .room-result{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px 18px;
+    margin-bottom:14px;
+    box-shadow:0 2px 8px rgba(43,38,32,.05);
+  }
+  .room-result h4{margin:0 0 10px;font-size:15px;}
+  .price-line{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+  }
+  .price-line .now{font-size:20px;font-weight:800;color:var(--ember);}
+  .price-line .was{font-size:13px;color:var(--sub);text-decoration:line-through;}
+  .price-line .sale-tag{
+    font-size:10.5px;
+    font-weight:800;
+    color:var(--warn-ink);
+    background:var(--warn-bg);
+    border-radius:20px;
+    padding:2px 9px;
+  }
+  /* 順番どおりに選んでいないときの案内 */
+  .panel.needs-attention{
+    border:2px solid #c0392b;
+    box-shadow:0 0 0 4px rgba(192,57,43,.12);
+    animation:attentionPulse .6s ease;
+  }
+  @keyframes attentionPulse{
+    0%{transform:scale(1);} 40%{transform:scale(1.012);} 100%{transform:scale(1);}
+  }
+  .step-alert{
+    display:none;
+    margin:10px 0 0;
+    padding:10px 12px;
+    background:#fdecea;
+    border-radius:8px;
+    font-size:12.5px;
+    font-weight:700;
+    color:#c0392b;
+    line-height:1.6;
+  }
+  .step-alert.show{display:block;}
+
+  .slot-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .slot-btn{
+    flex:1;
+    min-width:120px;
+    text-align:center;
+    background:var(--ok-bg);
+    color:var(--ok);
+    border:1px solid var(--ok);
+    border-radius:10px;
+    padding:10px 6px;
+    font-size:12.5px;
+    font-weight:800;
+    text-decoration:none;
+  }
+  .slot-btn:hover{background:var(--ok);color:#fff;}
+
+  /* ---- 確認モーダル ---- */
+  .confirm-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(20,17,10,.45);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:300;
+    padding:20px;
+  }
+  .confirm-overlay.open{display:flex;}
+  .confirm-box{
+    background:#fff;
+    border-radius:18px;
+    padding:24px 22px;
+    max-width:340px;
+    width:100%;
+    box-shadow:0 12px 32px rgba(43,38,32,.25);
+    text-align:center;
+  }
+  .confirm-box .confirm-title{
+    font-size:12px;
+    color:var(--sub);
+    font-weight:700;
+    margin-bottom:10px;
+  }
+  .confirm-box .confirm-detail{
+    font-size:16px;
+    font-weight:800;
+    color:var(--ink);
+    line-height:1.6;
+    margin-bottom:20px;
+  }
+  .confirm-box .confirm-actions{
+    display:flex;
+    gap:10px;
+  }
+  .confirm-box button{
+    flex:1;
+    padding:13px;
+    border-radius:100px;
+    font-size:13.5px;
+    font-weight:800;
+    cursor:pointer;
+    border:1px solid var(--line);
+  }
+  .confirm-box .btn-back{
+    background:#fff;
+    color:var(--ink);
+  }
+  .confirm-box .btn-go{
+    background:var(--ember);
+    color:#fff;
+    border:none;
+  }
+  .confirm-box .btn-go:hover{background:var(--ember-hover);}
+
+  /* ---- お客様情報の入力（Square形式） ---- */
+  .sq-box{max-width:420px;text-align:left;padding:0;overflow:hidden;}
+  /* ---- 試運転：パウダールームのご案内（2026-12） ---- */
+  .pv-banner{position:sticky;top:0;z-index:50;background:#fff3cd;border-bottom:1px solid #e6c766;color:#6b5200;font-size:12.5px;font-weight:700;text-align:center;padding:8px 10px;}
+  .pw-opt{display:block;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer;background:#fff;position:relative;}
+  .pw-opt input{position:absolute;opacity:0;pointer-events:none;}
+  .pw-opt .pw-row{display:flex;align-items:flex-start;gap:10px;}
+  .pw-opt .pw-dot{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid #b9ad92;margin-top:2px;box-sizing:border-box;}
+  .pw-opt.on{border-color:var(--ember);background:var(--ember-soft);}
+  .pw-opt.on .pw-dot{border:5px solid var(--ember);}
+  .pw-name{font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.5;}
+  .pw-price{font-size:13px;color:var(--ink);margin-top:2px;}
+  .pw-price b{font-size:15px;}
+  .pw-note{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.6;}
+  .pw-opt.best{border-color:#e0a24a;background:linear-gradient(180deg,#fff8ec 0%,#fff 100%);}
+  .pw-opt.best.on{border-color:var(--ember);background:var(--ember-soft);}
+  .pw-badge{display:inline-block;background:var(--ember);color:#fff;font-size:11px;font-weight:800;border-radius:100px;padding:2px 10px;margin-bottom:4px;}
+  .pw-plus{display:inline-block;color:var(--ember);font-weight:800;font-size:12.5px;margin-top:4px;}
+  .pw-none{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);padding:6px 4px 2px;cursor:pointer;}
+  .pw-sum{background:var(--cream2);border-radius:10px;padding:10px 12px;margin:14px 0 6px;font-size:13px;line-height:1.9;}
+  .pw-sum .r{display:flex;justify-content:space-between;}
+  .pw-sum .t{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:800;font-size:15px;}
+  .pw-fixed{font-size:12px;color:var(--sub);margin:2px 0 10px;}
+  .pv-done{background:#eef6f0;border:1px solid #b9d8c3;color:#2f6b4a;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;margin-top:10px;display:none;}
+  .sq-head{padding:22px 22px 16px;text-align:center;border-bottom:1px solid var(--line);}
+  .sq-h1{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--ink);}
+  .sq-h2{font-size:12.5px;color:var(--sub);margin-top:2px;}
+  .sq-scroll{padding:18px 22px 4px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .sq-summary{
+    background:var(--cream2);border-radius:10px;padding:10px 12px;margin:14px 0 0;
+    font-size:13px;font-weight:700;color:var(--ink);line-height:1.6;text-align:left;
+  }
+  .sq-section{font-size:15px;font-weight:800;color:var(--ink);margin:18px 0 10px;}
+  .sq-section:first-of-type{margin-top:0;}
+  .sq-input{
+    width:100%;box-sizing:border-box;padding:14px;margin-bottom:10px;
+    border:1px solid var(--line);border-radius:8px;font-size:15px;
+    font-family:inherit;color:var(--ink);background:#fff;
+  }
+  .sq-input:focus{outline:none;border-color:var(--ember);}
+  .sq-input.sq-invalid{border-color:#d33;background:#fff5f5;}
+  .sq-tel-error{color:#c62828;font-size:12.5px;font-weight:700;margin:-4px 0 10px;line-height:1.6;}
+  .sq-input::placeholder{color:#a89e86;}
+  .sq-select{appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2383795f' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px;padding-right:38px;}
+  .sq-textarea{resize:vertical;line-height:1.7;}
+  .sq-tel-row{display:flex;gap:8px;align-items:flex-start;}
+  .sq-tel-cc{
+    flex:0 0 auto;padding:14px 12px;border:1px solid var(--line);border-radius:8px;
+    font-size:15px;font-weight:700;color:var(--ink);background:#fff;white-space:nowrap;margin-bottom:10px;
+  }
+  .sq-tel-row .sq-input{flex:1;}
+  .sq-tel-row .sq-tel-cc-select{flex:0 0 132px;width:132px;padding-left:10px;padding-right:28px;background-position:right 6px center;font-weight:700;}
+  .sq-name-row{display:flex;gap:8px;}
+  .sq-name-row .sq-input{flex:1;}
+  .sq-save{display:flex;align-items:flex-start;gap:10px;margin:16px 0 0;padding:6px 0;font-size:12.5px;color:var(--ink);cursor:pointer;line-height:1.6;}
+  .sq-save input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--ember);flex:0 0 auto;}
+  .sq-terms{display:flex;align-items:flex-start;gap:10px;margin:20px 0 0;padding:14px 14px;background:var(--cream);border-radius:10px;font-size:12.5px;color:var(--ink);cursor:pointer;line-height:1.6;transition:opacity .2s;}
+  .sq-terms input{width:22px;height:22px;margin:0;accent-color:var(--ember);flex:0 0 auto;}
+  .sq-terms a{color:var(--ember);font-weight:700;text-decoration:underline;}
+  .sq-terms-box{
+    display:block; margin-top:10px;
+    border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px; background:#fffdf8; font-size:12px; line-height:1.8; color:var(--ink);
+  }
+  .sq-terms-box p{margin:8px 0 4px;}
+  .sq-terms-box p:first-child{margin-top:0;}
+  .sq-terms-box b{color:var(--ember);}
+  .sq-terms-box ol,.sq-terms-box ul{margin:0 0 8px;padding-left:18px;}
+  .sq-terms-box li{margin-bottom:4px;}
+  .sq-terms-highlight{
+    background:var(--ember-soft); border:1px solid var(--ember); border-radius:8px;
+    padding:8px 10px; margin:0 0 10px; font-size:12px; line-height:1.7;
+  }
+  .sq-terms-highlight p{margin:0 0 4px;}
+  .sq-terms-highlight-title{font-weight:700;color:var(--ember);}
+  .sq-terms-highlight ul{margin:0;padding-left:18px;}
+  .sq-terms-highlight li{margin-bottom:2px;}
+  .sq-terms-details{margin:0 0 4px;}
+  .sq-terms-details summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ember);padding:6px 2px;text-decoration:underline;list-style:none;}
+  .sq-terms-details summary::-webkit-details-marker{display:none;}
+  .sq-terms-details summary::before{content:"▶ ";font-size:10px;}
+  .sq-terms-details[open] summary::before{content:"▼ ";}
+  .sq-terms-details .sq-terms-box{margin-top:4px;}
+  .sq-note{font-size:11px;color:var(--sub);line-height:1.7;margin:8px 0 0;}
+  .sq-note a{color:var(--sub);text-decoration:underline;}
+  .sq-box .confirm-actions{padding:14px 22px 20px;border-top:1px solid var(--line);margin:0;}
+  .dummy-note{
+    font-size:10.5px;
+    color:var(--sub);
+    margin:10px 0 0;
+  }
+
+  /* ---- footer ---- */
+  .foot{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 22px;
+    margin-top:30px;
+    font-size:12px;
+    color:var(--sub);
+  }
+  .foot p{margin:0 0 10px;}
+  .foot p:last-child{margin-bottom:0;}
+  .foot b{color:var(--ink);}
+  .foot .contact{
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+    font-size:12px;
+    color:var(--ink);
+  }
+
+  /* ---- 参考情報セクション（アクセス・FAQ・規約など） ---- */
+  .info-section{
+    margin-top:44px;
+    padding-top:6px;
+  }
+  .info-section .section-title{
+    font-family:var(--font-display);
+    font-size:20px;
+    font-weight:700;
+    margin:0 0 16px;
+    padding-top:28px;
+    border-top:1px solid var(--line);
+    scroll-margin-top:20px;
+  }
+  .block{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:20px 20px 18px;
+    margin-bottom:14px;
+    box-shadow:0 2px 10px rgba(43,38,32,.05);
+  }
+  .block h3{font-size:14.5px;margin:0 0 8px;font-weight:800;}
+  .block p{font-size:13px;margin:0 0 8px;color:var(--ink);}
+  .block p:last-child{margin-bottom:0;}
+  .block ul,.block ol{font-size:13px;margin:0 0 8px;padding-left:20px;color:var(--ink);}
+  .block li{margin-bottom:5px;}
+  .tbd{
+    color:var(--warn-ink);
+    background:var(--warn-bg);
+    border-radius:6px;
+    padding:1px 8px;
+    font-size:11px;
+    font-weight:700;
+  }
+  .contact-row{display:flex;align-items:center;gap:10px;font-size:13.5px;margin-bottom:10px;}
+  .contact-row .ic{width:32px;height:32px;border-radius:50%;background:var(--cream2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .maps-link{
+    display:inline-block;
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--ember);
+    text-decoration:none;
+    margin-top:4px;
+  }
+  .maps-link:hover{text-decoration:underline;}
+  .privacy-note{
+    display:inline-block;
+    margin-bottom:12px;
+  }
+
+  .cta-main{
+    display:block;
+    text-align:center;
+    background:var(--ember);
+    color:#fff;
+    text-decoration:none;
+    font-weight:800;
+    font-size:16px;
+    padding:17px;
+    border-radius:100px;
+    margin:26px 0;
+  }
+  .cta-main:hover{background:var(--ember-hover);}
+
+  .simple-header{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    padding:26px 0 6px;
+  }
+  .simple-header .mark{
+    width:56px;height:56px;border-radius:50%;
+    background:#fff;
+    border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;
+  }
+  .back-btn{
+    position:absolute;
+    left:0;
+    top:26px;
+    height:40px;
+    padding:0 15px;
+    border-radius:100px;
+    background:#fff;
+    border:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    font-weight:700;
+    color:var(--ink);
+    text-decoration:none;
+  }
+  .back-btn:hover{border-color:var(--ember);}
+  .booking-hero{text-align:center;padding:10px 0 22px;}
+  .booking-hero h1{
+    font-family:var(--font-display);
+    font-size:22px;
+    font-weight:700;
+    margin:0 0 6px;
+  }
+  .booking-hero p{color:var(--sub);font-size:12.5px;margin:0;}
+  a[href^="tel:"],a[href^="mailto:"]{color:inherit;text-decoration:underline;text-underline-offset:2px;}
+  .pay-methods{padding:0 22px 16px;text-align:center;}
+  .pay-methods-title{font-size:11px;font-weight:700;color:var(--sub);margin-bottom:2px;}
+  .pay-methods-list{font-size:11.5px;color:var(--ink);line-height:1.7;}
+  .pay-methods-note{font-size:10px;color:var(--sub);line-height:1.6;margin-top:2px;}
+
+  /* ---- 部屋の写真ギャラリー（2026-10-14追加：画面の上に重ねて表示。閉じても選んだ内容はそのまま） ---- */
+  .room-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;}
+  .room-head h4{margin:0;}
+  .gal-open{flex:0 0 auto;border:1px solid var(--ember);color:var(--ember);background:#fff;border-radius:100px;padding:6px 14px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;}
+  .gal-open::before{content:"";display:inline-block;width:13px;height:11px;margin-right:6px;vertical-align:-1px;border:1.6px solid currentColor;border-radius:3px;box-sizing:border-box;background:radial-gradient(circle at 50% 55%,currentColor 0 2px,transparent 2.6px);}
+  .plan-info{margin-top:10px;padding:5px 12px;font-size:11.5px;}
+  .plan-info::before{display:none;}
+  .gal-overlay{position:fixed;inset:0;z-index:9999;background:rgba(20,17,14,.97);display:none;flex-direction:column;}
+  .gal-overlay.open{display:flex;}
+  .gal-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;color:#fff;}
+  .gal-title{font-size:15px;font-weight:700;letter-spacing:.04em;}
+  .gal-close{width:44px;height:44px;border:none;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:26px;line-height:44px;cursor:pointer;padding:0;}
+  .gal-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .gal-track::-webkit-scrollbar{display:none;}
+  .gal-slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 12px;box-sizing:border-box;}
+  .gal-slide img{max-width:100%;max-height:68vh;border-radius:10px;object-fit:contain;}
+  .gal-video{position:relative;width:100%;display:flex;justify-content:center;}
+  .gal-video video{max-width:100%;max-height:68vh;border-radius:10px;background:#000;}
+  .gal-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.45);color:#fff;font-size:28px;padding-left:6px;cursor:pointer;}
+  .gal-cap{color:#f3ead7;font-size:14px;margin-top:12px;text-align:center;}
+  .gal-bottom{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 16px 22px;color:#fff;}
+  .gal-nav{width:44px;height:44px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:transparent;color:#fff;font-size:20px;cursor:pointer;}
+  .gal-overlay.single .gal-bottom{display:none;}
+  .gal-overlay.single .gal-slide img{max-height:84vh;}
+  .gal-count{font-size:13px;min-width:56px;text-align:center;}
+</style>
+<script>/* どこから来たかの印を30日間覚える（pr_で始まる印＝インフルエンサーは、ほかの印では上書きしない） */try{(function(){var D=30*864e5,n=Date.now(),K="nogiku_src",s={},L=null;try{L=window.localStorage;s=JSON.parse(L.getItem(K)||"{}")||{};}catch(e){s={};}["first","last","inf","utm"].forEach(function(k){if(!s[k]||!(n-s[k].t<D))delete s[k];});var u=(new URLSearchParams(location.search).get("utm")||"").slice(0,60),r=document.referrer||"";if(r.indexOf(location.hostname)>=0||/square\.site|square\.link|squareup\.com/i.test(r))r="";r=r.slice(0,300);if(u){sessionStorage.setItem("nogiku_utm",u);s.utm={u:u,t:n};if(/^pr_/i.test(u))s.inf={u:u,t:n};}if(r&&!sessionStorage.getItem("nogiku_ref"))sessionStorage.setItem("nogiku_ref",r);var fresh=!sessionStorage.getItem("nogiku_touch");if(fresh||u){sessionStorage.setItem("nogiku_touch","1");var tc={u:u,r:u?"":(r||sessionStorage.getItem("nogiku_ref")||""),t:n};s.last=tc;if(!s.first)s.first=tc;}if(L)L.setItem(K,JSON.stringify(s));})();}catch(e){}</script>
+<!-- 試運転ページのため、来た人は数えない -->
+</head>
+<body>
+<div class="pv-banner">試運転ページ（表示の確認用）：お客様には表示されません。予約・お支払いは行われません。</div>
+<div class="wrap">
+
+  <header class="simple-header">
+    <a class="back-btn" href="reservation_landing.html">← トップへ</a>
+    <div class="mark">♨️</div>
+  </header>
+
+  <div class="booking-hero">
+    <h1>ご予約</h1>
+    <p>湯布院プライベートサウナ＆温泉　NOGIKU</p>
+  </div>
+
+  <div class="panel" id="planSection">
+    <h3>① ご利用プランを選んでください</h3>
+    <p class="sub">プランによって、料金の決まり方が変わります</p>
+    <div class="plan-cards" id="planCards">
+      <div class="plan-card" data-plan="120min">
+        <div class="plan-title">120分プラン</div>
+        <div class="plan-sub">120分貸切サウナ</div>
+      </div>
+      <div class="plan-card" data-plan="180min">
+        <div class="plan-title">180分旅館</div>
+        <div class="plan-sub">120分貸切サウナ＋60分旅館休憩</div>
+        <button type="button" class="gal-open plan-info" data-room="ryokan180">180分旅館とは？</button>
+      </div>
+      <div class="plan-card wide" data-plan="270min">
+        <div class="plan-badge">平日限定でお得！！</div>
+        <div class="plan-title">270分貸切＋喫茶室</div>
+        <div class="plan-sub"><span class="nw">サウナ・温泉と喫茶室を、</span><span class="nw">自由に行ったり来たり</span></div>
+        <div class="plan-sub2">アイス・コーヒー・お菓子付き</div>
+        <button type="button" class="gal-open plan-info" data-room="kissa270">270分貸切とは？</button>
+      </div>
+    </div>
+    <p class="step-alert" id="planAlert">まず、こちらでご利用プランをお選びください。</p>
+  </div>
+
+  <div class="panel" id="numSection">
+    <h3>② ご希望人数を選んでください</h3>
+    <p class="sub" id="numSub">まず①でご利用プランをお選びください</p>
+    <div class="num-select" id="numSelect">
+      <div class="num-chip" data-n="1">1名</div>
+      <div class="num-chip" data-n="2">2名</div>
+      <div class="num-chip" data-n="3">3名</div>
+      <div class="num-chip" data-n="4">4名</div>
+      <div class="num-chip" data-n="5">5名</div>
+    </div>
+    <p class="step-alert" id="numAlert">まず、こちらでご希望人数をお選びください。</p>
+  </div>
+
+  <div class="panel" id="daySection">
+    <h3>③ 空いている日にちを選んでください</h3>
+    <p class="sub" id="daySub">まず②でご希望人数をお選びください</p>
+    <div class="day-grid" id="dayGrid"></div>
+    <p style="font-size:11px;color:var(--sub);margin:6px 0 0;">グレーの日付は休館日のため選べません。すべて選ぶと、下に自動で空き状況が表示されます。</p>
+  </div>
+
+  <div id="resultArea">
+    <div class="loading" id="loadingMsg">空き状況を確認しています…</div>
+    <div id="resultBody" style="display:none;">
+      <span class="result-tag" id="resultTag"></span>
+
+      <div class="room-result">
+        <div class="room-head">
+          <h4 id="titleAmaterasu">天照 AMATERASU</h4>
+          <button type="button" class="gal-open" data-room="amaterasu">写真・動画</button>
+        </div>
+        <div class="price-line" id="priceAmaterasu"></div>
+        <div class="slot-row" id="slotsAmaterasu"></div>
+      </div>
+
+      <div class="room-result">
+        <div class="room-head">
+          <h4 id="titleTsukuyomi">月読 TSUKUYOMI</h4>
+          <button type="button" class="gal-open" data-room="tsukuyomi">写真・動画</button>
+        </div>
+        <div class="price-line" id="priceTsukuyomi"></div>
+        <div class="slot-row" id="slotsTsukuyomi"></div>
+      </div>
+
+      <p class="dummy-note">※ 表示されている時間は、現在の本当の空き状況です。時間を選んでお名前を入れると、予約枠を確保してお支払いページへ進みます。</p>
+    </div>
+  </div>
+
+
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <!-- 【1画面目】内容の確認だけ -->
+  <div class="confirm-box" id="confirmStep1">
+    <div class="confirm-title">この内容でよろしいですか</div>
+    <div class="confirm-detail" id="confirmDetail"></div>
+    <div class="confirm-actions">
+      <button type="button" class="btn-back" id="confirmBack">戻る</button>
+      <button type="button" class="btn-go" id="confirmNext">はい、進む</button>
+    </div>
+  </div>
+
+  <!-- 【2画面目】お客様情報の入力（Square形式） -->
+  <div class="confirm-box sq-box" id="confirmStep3" style="display:none;">
+    <div class="sq-head">
+      <div class="sq-h1">ご一緒にいかがですか？</div>
+      <div class="sq-h2">サウナのあとに、もうひと休み。</div>
+    </div>
+    <div class="sq-scroll">
+      <label class="pw-opt best" data-k="set">
+        <input type="radio" name="pw" value="set">
+        <div class="pw-row"><span class="pw-dot"></span><div>
+          <div class="pw-badge">おすすめ</div>
+          <div class="pw-name">パウダールーム45分＋おでん缶・ドリンク2本</div>
+          <div class="pw-price">1名 <b>¥1,500</b>（税込）</div>
+          <div class="pw-note">おでん缶・ポカリスエット・オロナミンC付き。湯上がりの水分補給と、ちょっとした小腹満たしにどうぞ。</div>
+          <div class="pw-plus">パウダールームのみ＋¥500で、3点が付きます</div>
+        </div></div>
+      </label>
+      <label class="pw-opt" data-k="room">
+        <input type="radio" name="pw" value="room">
+        <div class="pw-row"><span class="pw-dot"></span><div>
+          <div class="pw-name">パウダールーム45分</div>
+          <div class="pw-price">1名 <b>¥1,000</b>（税込）</div>
+          <div class="pw-note">髪を乾かしたり、身支度を整えたりと、ゆっくりお過ごしください。</div>
+        </div></div>
+      </label>
+      <label class="pw-opt" data-k="none">
+        <input type="radio" name="pw" value="none" checked>
+        <div class="pw-row"><span class="pw-dot"></span><div><div class="pw-name">追加しない</div></div></div>
+      </label>
+      <div class="pw-fixed" id="pwFixed"></div>
+      <div class="pw-sum" id="pwSum"></div>
+      <div class="pv-done" id="pvDone">【試運転】ここで、Squareのお支払いページへ進みます。<br>この試運転ページでは、実際のお支払いや予約は行いません。</div>
+    </div>
+    <div class="confirm-actions">
+      <button type="button" class="btn-back" id="pwBack">戻る</button>
+      <button type="button" class="btn-go" id="pwGo">お支払いへ進む</button>
+    </div>
+  </div>
+
+  <div class="confirm-box sq-box" id="confirmStep2" style="display:none;">
+    <div class="sq-head">
+      <div class="sq-h1">ご予約手続き</div>
+      <div class="sq-h2">予約が10分間確保されます</div>
+      <div class="sq-summary" id="confirmSummary"></div>
+    </div>
+    <div class="sq-scroll">
+      <div class="sq-section">連絡先情報</div>
+      <div class="sq-tel-row">
+        <select id="confirmTelCc" class="sq-input sq-select sq-tel-cc-select" aria-label="国番号"><option value="81" selected>日本 +81</option><option value="82">韓国 +82</option><option value="886">台湾 +886</option><option value="86">中国 +86</option><option value="852">香港 +852</option><option value="853">マカオ +853</option><option value="66">タイ +66</option><option value="65">シンガポール +65</option><option value="60">マレーシア +60</option><option value="63">フィリピン +63</option><option value="84">ベトナム +84</option><option value="62">インドネシア +62</option><option value="91">インド +91</option><option value="1">アメリカ・カナダ +1</option><option value="61">オーストラリア +61</option><option value="64">ニュージーランド +64</option><option value="44">イギリス +44</option><option value="353">アイルランド +353</option><option value="33">フランス +33</option><option value="49">ドイツ +49</option><option value="39">イタリア +39</option><option value="34">スペイン +34</option><option value="31">オランダ +31</option><option value="41">スイス +41</option><option value="46">スウェーデン +46</option><option value="55">ブラジル +55</option><option value="52">メキシコ +52</option><option value="971">アラブ首長国連邦 +971</option></select>
+        <input type="tel" id="confirmTel" class="sq-input" placeholder="電話番号（例：09012345678）" autocomplete="tel" inputmode="tel">
+      </div>
+      <p class="sq-tel-error" id="telError" style="display:none;">電話番号が正しくありません。<b>左で国を選んで</b>、番号を入力してください（例：日本 09012345678）</p>
+
+      <div class="sq-name-row">
+        <input type="text" id="confirmLastName" class="sq-input" placeholder="姓" autocomplete="family-name">
+        <input type="text" id="confirmFirstName" class="sq-input" placeholder="名" autocomplete="given-name">
+      </div>
+      <input type="email" id="confirmEmail" class="sq-input" placeholder="メール" autocomplete="email" inputmode="email">
+
+      <div class="sq-section">住所</div>
+      <input type="text" id="confirmZip" class="sq-input" placeholder="郵便番号（例：8795102）" autocomplete="postal-code" inputmode="numeric" maxlength="8">
+      <p class="sq-note" id="zipHint" style="margin:-4px 0 10px;">※ 郵便番号は<b>ハイフン（-）なしの数字7けた</b>で入力してください。都道府県・市区町村などが自動で入ります。</p>
+      <select id="confirmPref" class="sq-input sq-select" autocomplete="address-level1">
+        <option value="">都道府県</option>
+        <option>北海道</option><option>青森県</option><option>岩手県</option><option>宮城県</option><option>秋田県</option><option>山形県</option><option>福島県</option>
+        <option>茨城県</option><option>栃木県</option><option>群馬県</option><option>埼玉県</option><option>千葉県</option><option>東京都</option><option>神奈川県</option>
+        <option>新潟県</option><option>富山県</option><option>石川県</option><option>福井県</option><option>山梨県</option><option>長野県</option>
+        <option>岐阜県</option><option>静岡県</option><option>愛知県</option><option>三重県</option>
+        <option>滋賀県</option><option>京都府</option><option>大阪府</option><option>兵庫県</option><option>奈良県</option><option>和歌山県</option>
+        <option>鳥取県</option><option>島根県</option><option>岡山県</option><option>広島県</option><option>山口県</option>
+        <option>徳島県</option><option>香川県</option><option>愛媛県</option><option>高知県</option>
+        <option>福岡県</option><option>佐賀県</option><option>長崎県</option><option>熊本県</option><option>大分県</option><option>宮崎県</option><option>鹿児島県</option><option>沖縄県</option>
+      </select>
+      <input type="text" id="confirmCity" class="sq-input" placeholder="市区町村" autocomplete="address-level2">
+      <input type="text" id="confirmAddr1" class="sq-input" placeholder="住所1（丁目・番地）" autocomplete="address-line1">
+      <input type="text" id="confirmAddr2" class="sq-input" placeholder="住所2（建物名・部屋番号）" autocomplete="address-line2">
+
+      <div class="sq-section">ご要望・ご連絡事項</div>
+      <textarea id="confirmNote" class="sq-input sq-textarea" rows="3" placeholder="ご希望・ご質問があればご記入ください（任意）"></textarea>
+
+      <div class="sq-section" style="margin-top:18px;">ご利用規約・キャンセルポリシー</div>
+      <div class="sq-terms-highlight">
+        <p class="sq-terms-highlight-title">ご予約前に必ずご確認ください</p>
+        <ul>
+          <li>小学生以下（小学生を含む）のお子様はご利用いただけません。</li>
+          <li>キャンセル料：48時間前を過ぎると50%、24時間前を過ぎると100%です。</li>
+        </ul>
+      </div>
+      <details class="sq-terms-details">
+        <summary>ご利用規約・キャンセルポリシーの全文を見る（全12項目）</summary>
+        <div class="sq-terms-box">
+          <p><b>ご利用上のご注意</b></p>
+          <ol>
+            <li>体調がすぐれない時や不安がある場合は医師に相談し、健康状態に応じてご利用ください。</li>
+            <li>携帯電話や電子機器類は自己責任でお持ち込みください。</li>
+            <li>サウナ室は暗めで、段差のある構造です。昇り降りの際は転倒にご注意ください。段差に物を置かないでください。</li>
+            <li>サウナストーブや防護柵に触れたり、タオルをかけないでください。</li>
+            <li>小学生以下（小学生を含む）お子様は、安全面を考慮いたしまして、ご利用をお断りしております。</li>
+            <li>足腰の悪い方、ご高齢の方はご利用をお控えください。</li>
+            <li>設備を故意または過失で破損・汚損した場合、弁償いただきます。</li>
+            <li>盗難・紛失、事故や怪我、体調管理については一切の責任を負いかねますので、ご了承ください。</li>
+            <li>飲酒はお控えください。店内飲酒、到着前飲酒の場合、ご利用をお断りする場合があります。飲酒運転が発覚した場合、通報いたします。</li>
+            <li>ペットの同伴はご遠慮いただいております。</li>
+            <li>施設内は禁煙です。屋外に喫煙スペースをご用意しております。</li>
+            <li>次のお客様がいらっしゃいますので、ご利用時間（終了時刻）は必ずお守りください。</li>
+          </ol>
+          <p><b>キャンセルについて</b></p>
+          <ul>
+            <li>ご予約日時の48時間前まで：キャンセル料なし（無料）</li>
+            <li>48時間前を過ぎ、24時間前まで：50%</li>
+            <li>24時間前を過ぎてから：100%</li>
+          </ul>
+          <p>※ご利用人数が減った場合、ご予約日時の24時間前を過ぎてからは、減った人数分の料金を返金できません。</p>
+          <p>※ご予約日時の変更は、48時間前を過ぎると理由にかかわらず対応できません。</p>
+          <p>※施設側の都合（設備の故障・自然災害など）で休業となった場合は、全額返金いたします。</p>
+          <p>※キャンセル・変更のご連絡先：電話 080-3224-3372／メール nogikusauna@gmail.com</p>
+        </div>
+      </details>
+
+      <label class="sq-terms" id="termsLabel">
+        <input type="checkbox" id="confirmTerms">
+        <span>上記のご利用規約・キャンセルポリシーに同意します</span>
+      </label>
+
+      <label class="sq-save">
+        <input type="checkbox" id="confirmRemember">
+        <span>この端末に入力内容を保存する（次回の入力が省けます）</span>
+      </label>
+      <p class="sq-note" id="sqSavedNote" style="display:none;">保存された情報を使用中です。<a href="#" id="sqClearSaved">保存した情報を消す</a></p>
+
+      <p class="sq-note">10分以内にお支払いが完了しない場合、お席は自動的に解除されますのでご了承ください。</p>
+      <p class="sq-note">ご入力いただいた情報は、ご予約の管理とご連絡にのみ使用します（<a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>・<a href="tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a>）。お支払い情報は Square の安全なページで入力され、当サイトでは保持しません。</p>
+    </div>
+    <div class="confirm-actions">
+      <button type="button" class="btn-back" id="confirmBack2">戻る</button>
+      <button type="button" class="btn-go" id="confirmGo">お支払いへ進む</button>
+    </div>
+    <div class="pay-methods">
+      <div class="pay-methods-title">ご利用いただけるお支払い方法</div>
+      <div class="pay-methods-list">Visa／Mastercard／JCB／American Express／Diners Club／Discover／Apple Pay／Google Pay</div>
+      <div class="pay-methods-note">※ Apple Pay・Google Pay は、お使いの端末やブラウザによって表示されない場合があります。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 120分プラン（天照・月読）の料金。3〜5名の期間限定割引は2026-08-31で終了、通常料金に戻した
+  const SALE_UNTIL = "2026-08-31";
+  const PRICING = {
+    weekday: {
+      1: { regular: 5000,  current: 5000  },
+      2: { regular: 8000,  current: 8000  },
+      3: { regular: 10500, current: 10500 },
+      4: { regular: 13000, current: 13000 },
+      5: { regular: 15000, current: 15000 }
+    },
+    weekend: {
+      1: { regular: 6000,  current: 6000  },
+      2: { regular: 9600,  current: 9600  },
+      3: { regular: 12600, current: 12600 },
+      4: { regular: 15600, current: 15600 },
+      5: { regular: 18000, current: 18000 }
+    }
+  };
+
+  // ---- 予約API（本物の空き状況・決済ページ） ----
+  const API_BASE = "https://api.nogikusauna.com";
+
+  // ---- 流入元の印（?utm=◯◯）を覚えておく ----
+  //   ページの最初で、印を30日間スマホに覚えさせている（nogiku_src）。
+  //   報酬の判定に使う印：インフルエンサー（pr_〜）の印 → なければ最後に押したリンクの印 → なければ今回来た場所
+  const UTM_KEY = "nogiku_utm";
+  let utmTag = "", refTag = "", srcFirst = {}, srcLast = {};
+  try {
+    const _u = new URLSearchParams(location.search).get("utm");
+    utmTag = _u || sessionStorage.getItem(UTM_KEY) || "";
+    refTag = sessionStorage.getItem("nogiku_ref") || "";
+  } catch (e) {}
+  try {
+    const st = JSON.parse(localStorage.getItem("nogiku_src") || "{}") || {};
+    if (st.inf && st.inf.u) utmTag = st.inf.u;
+    else if (st.utm && st.utm.u) utmTag = st.utm.u;
+    srcFirst = st.first || {}; srcLast = st.last || {};
+  } catch (e) {}
+  const srcParams = { utm: utmTag, ref: refTag, fu: srcFirst.u || "", fr: srcFirst.r || "", lu: srcLast.u || "", lr: srcLast.r || "" };
+  const utmParam = Object.keys(srcParams).filter(k => srcParams[k]).map(k => "&" + k + "=" + encodeURIComponent(srcParams[k])).join("");
+  const PRICING180 = { 1: 7000, 2: 11000, 3: 15000, 4: 18000, 5: 20000 };
+  function planKey(room, isPlan180){
+    return isPlan180 ? ("ryokan180_" + room) : (room + "120");
+  }
+
+  const HOLIDAYS_2026 = [
+    "2026-01-01","2026-01-12","2026-02-11","2026-02-23","2026-03-20",
+    "2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-05-06",
+    "2026-07-20","2026-08-11","2026-09-21","2026-09-22","2026-09-23",
+    "2026-10-12","2026-11-03","2026-11-23",
+    "2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-21","2027-03-22",
+    "2027-04-29","2027-05-03","2027-05-04","2027-05-05",
+    "2027-07-19","2027-08-11","2027-09-20","2027-09-23",
+    "2027-10-11","2027-11-03","2027-11-23"
+  ];
+  const OBON_RANGE = ["2026-08-13","2026-08-14","2026-08-15"];
+  const CLOSED_DAYS = ["2026-08-03","2026-08-04"];
+
+  function judgeType(dateStr){
+    if(OBON_RANGE.includes(dateStr)) return "weekend";
+    if(HOLIDAYS_2026.includes(dateStr)) return "weekend";
+    const d = new Date(dateStr+"T00:00:00");
+    const day = d.getDay();
+    if(day === 0 || day === 6) return "weekend";
+    return "weekday";
+  }
+  function fmtDate(dateStr){
+    const d = new Date(dateStr+"T00:00:00");
+    const w = ["日","月","火","水","木","金","土"][d.getDay()];
+    return `${d.getMonth()+1}月${d.getDate()}日（${w}）`;
+  }
+  function toISO(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,"0");
+    const day = String(d.getDate()).padStart(2,"0");
+    return `${y}-${m}-${day}`;
+  }
+
+  // ---- 決済完了で戻ってきたとき ----
+  if(new URLSearchParams(location.search).get("paid") === "1"){
+    try{ localStorage.removeItem("nogiku_hold"); }catch(e){}   // お支払い完了 → 引換券は不要
+    fetch(`${API_BASE}/paid-check`).catch(()=>{});
+    const done = document.createElement("div");
+    done.style.cssText = "position:fixed;inset:0;background:rgba(43,38,32,.55);display:flex;align-items:center;justify-content:center;z-index:400;padding:20px;";
+    done.innerHTML = `<div style="background:#fff;border-radius:18px;padding:30px 24px;max-width:360px;text-align:center;box-shadow:0 12px 32px rgba(43,38,32,.3);">
+      <div style="font-size:34px;margin-bottom:10px;">✓</div>
+      <div style="font-family:var(--font-display);font-size:19px;font-weight:700;margin-bottom:10px;">ご予約ありがとうございます</div>
+      <p style="font-size:13px;color:var(--sub);line-height:1.8;margin:0 0 20px;">お支払いが完了し、ご予約が確定しました。<br>確認のご連絡をお送りしますので、少々お待ちください。</p>
+      <button type="button" id="doneClose" style="width:100%;padding:13px;border:none;border-radius:100px;background:var(--ember);color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;">閉じる</button>
+    </div>`;
+    document.body.appendChild(done);
+    done.querySelector("#doneClose").addEventListener("click", () => {
+      done.remove();
+      history.replaceState(null, "", location.pathname);
+    });
+  }
+
+  // ---- 順番どおりに選んでもらうための案内 ----
+  let alertTimer = null;
+  function warnStep(sectionId, alertId){
+    const section = document.getElementById(sectionId);
+    const alertEl = document.getElementById(alertId);
+    if(alertTimer) clearTimeout(alertTimer);
+    document.querySelectorAll(".panel.needs-attention").forEach(el => el.classList.remove("needs-attention"));
+    document.querySelectorAll(".step-alert.show").forEach(el => el.classList.remove("show"));
+    section.classList.add("needs-attention");
+    alertEl.classList.add("show");
+    section.scrollIntoView({behavior:"smooth", block:"center"});
+    alertTimer = setTimeout(() => {
+      section.classList.remove("needs-attention");
+      alertEl.classList.remove("show");
+    }, 5000);
+  }
+  function clearWarn(){
+    if(alertTimer) clearTimeout(alertTimer);
+    document.querySelectorAll(".panel.needs-attention").forEach(el => el.classList.remove("needs-attention"));
+    document.querySelectorAll(".step-alert.show").forEach(el => el.classList.remove("show"));
+  }
+
+  // ---- プラン選択 ----
+  let selectedPlan = null;
+  document.querySelectorAll(".plan-card").forEach(card => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".plan-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      selectedPlan = card.dataset.plan;
+      clearWarn();
+      // 270分貸切＋喫茶室は2名様から（1名は選べないようにする）
+      const chip1 = document.querySelector('.num-chip[data-n="1"]');
+      if(chip1) chip1.classList.toggle("off", selectedPlan === "270min");
+      if(selectedPlan === "270min" && selectedNum === "1"){
+        selectedNum = null;
+        if(chip1) chip1.classList.remove("selected");
+      }
+      document.getElementById("numSub").textContent = selectedPlan === "270min"
+        ? "ご利用になる人数をお選びください（このプランは2名様からです）"
+        : "ご利用になる人数をお選びください";
+      if(selectedNum) document.getElementById("daySub").textContent = daySubText();
+      runSearch();
+    });
+  });
+
+  // ---- 人数選択 ----
+  let selectedNum = null;
+  document.querySelectorAll(".num-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      if(!selectedPlan){ warnStep("planSection", "planAlert"); return; }
+      if(chip.classList.contains("off")) return;   // 270分貸切＋喫茶室で1名は選べない
+      document.querySelectorAll(".num-chip").forEach(c => c.classList.remove("selected"));
+      chip.classList.add("selected");
+      selectedNum = chip.dataset.n;
+      clearWarn();
+      document.getElementById("daySub").textContent = daySubText();
+      runSearch();
+    });
+  });
+
+  function daySubText(){
+    return selectedPlan === "270min"
+      ? "ご希望の日にちをお選びください（このプランは平日のみ・本日から14日先まで）"
+      : "ご希望の日にちをお選びください（本日から14日先まで）";
+  }
+
+  // ---- 日付チップ ----
+  let selectedDate = null;
+  const dayGrid = document.getElementById("dayGrid");
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  let lastMonth = null;
+  for(let i=0; i<=14; i++){
+    const d = new Date(today);
+    d.setDate(d.getDate() + i);
+    const iso = toISO(d);
+    const month = d.getMonth()+1;
+    if(month !== lastMonth){
+      const label = document.createElement("div");
+      label.className = "month-label";
+      label.textContent = `${month}月`;
+      dayGrid.appendChild(label);
+      lastMonth = month;
+    }
+    const wd = ["日","月","火","水","木","金","土"][d.getDay()];
+    const chip = document.createElement("div");
+    chip.className = "day-chip";
+    const isClosed = CLOSED_DAYS.includes(iso);
+    if(isClosed) chip.classList.add("closed");
+    chip.innerHTML = `<div class="wd">${wd}</div><div class="num">${d.getDate()}</div>`;
+    chip.addEventListener("click", () => {
+      if(!selectedPlan){ warnStep("planSection", "planAlert"); return; }
+      if(!selectedNum){ warnStep("numSection", "numAlert"); return; }
+      if(isClosed) return;
+      document.querySelectorAll(".day-chip.selected").forEach(el => el.classList.remove("selected"));
+      chip.classList.add("selected");
+      selectedDate = iso;
+      clearWarn();
+      runSearch();
+    });
+    dayGrid.appendChild(chip);
+  }
+
+  let searchToken = 0;
+  let hasShownOnce = false;
+
+  function runSearch(){
+    const resultArea = document.getElementById("resultArea");
+    const loading = document.getElementById("loadingMsg");
+    const body = document.getElementById("resultBody");
+
+    if(!(selectedPlan && selectedNum && selectedDate)){
+      resultArea.style.display = "none";
+      return;
+    }
+
+    const myToken = ++searchToken;
+    resultArea.style.display = "block";
+    loading.style.display = "block";
+    body.style.display = "none";
+    if(!hasShownOnce){
+      resultArea.scrollIntoView({behavior:"smooth", block:"start"});
+      hasShownOnce = true;
+    }
+
+    // 本物の空き状況をAPIに問い合わせる
+    (async () => {
+      const isPlan180 = selectedPlan === "180min";
+      const is270 = selectedPlan === "270min";
+      let dataA = { slots: [] }, dataT = { slots: [] };
+      let okA = false, okT = false;
+      // 270分貸切＋喫茶室は平日だけ。土日祝は問い合わせずに案内を出す
+      if(is270 && judgeType(selectedDate) === "weekend"){
+        if(myToken !== searchToken) return;
+        loading.style.display = "none";
+        body.style.display = "block";
+        const tagW = document.getElementById("resultTag");
+        tagW.className = "result-tag weekend";
+        tagW.textContent = "270分貸切＋喫茶室 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        document.getElementById("priceAmaterasu").innerHTML = "";
+        document.getElementById("priceTsukuyomi").innerHTML = "";
+        renderSlots("amaterasu", [], "270", false, "このプランは平日限定です。平日の日にちをお選びください。");
+        renderSlots("tsukuyomi", [], "270", false, "このプランは平日限定です。平日の日にちをお選びください。");
+        return;
+      }
+      try {
+        const slotUrl = room => is270
+          ? `${API_BASE}/slots270?plan=kissa270_${room}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`
+          : `${API_BASE}/slots?plan=${planKey(room, isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`;
+        const [ra, rt] = await Promise.all([
+          fetch(slotUrl("amaterasu")),
+          fetch(slotUrl("tsukuyomi"))
+        ]);
+        okA = ra.ok; okT = rt.ok;
+        dataA = await ra.json();
+        dataT = await rt.json();
+      } catch (e) {
+        if(myToken !== searchToken) return;
+        loading.textContent = "空き状況を取得できませんでした。時間をおいてもう一度お試しください。";
+        return;
+      }
+      if(myToken !== searchToken) return; // その間に選択が変わっていたら、古い結果は表示しない
+
+      loading.style.display = "none";
+      loading.textContent = "空き状況を確認しています…";
+      body.style.display = "block";
+
+      const tag = document.getElementById("resultTag");
+      if(is270){
+        tag.className = "result-tag weekday";
+        tag.textContent = "270分貸切＋喫茶室 ・ 平日限定 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        const priceHtml = d => (d && d.price != null) ? `<span class="now">¥${Number(d.price).toLocaleString()}</span>` : "";
+        document.getElementById("priceAmaterasu").innerHTML = priceHtml(dataA);
+        document.getElementById("priceTsukuyomi").innerHTML = priceHtml(dataT);
+      } else if(isPlan180){
+        tag.className = "result-tag weekday";
+        tag.textContent = "180分旅館 ・ 曜日にかかわらず同料金 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        const p180 = PRICING180[selectedNum];
+        const html180 = p180 ? `<span class="now">¥${p180.toLocaleString()}</span>` : "";
+        document.getElementById("priceAmaterasu").innerHTML = html180;
+        document.getElementById("priceTsukuyomi").innerHTML = html180;
+      } else {
+        const type = judgeType(selectedDate);
+        tag.className = "result-tag " + type;
+        tag.textContent = (type === "weekday" ? "平日料金" : "土日祝料金") + " ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        renderPrice("priceAmaterasu", type);
+        renderPrice("priceTsukuyomi", type);
+      }
+      const errA = !okA || !dataA || !Array.isArray(dataA.slots) || dataA.error;
+      const errT = !okT || !dataT || !Array.isArray(dataT.slots) || dataT.error;
+      const mode = is270 ? "270" : isPlan180;
+      const holidayMsg = "このプランは平日限定です。平日の日にちをお選びください。";
+      renderSlots("amaterasu", dataA.slots || [], mode, errA, is270 && dataA && dataA.holiday ? holidayMsg : "");
+      renderSlots("tsukuyomi", dataT.slots || [], mode, errT, is270 && dataT && dataT.holiday ? holidayMsg : "");
+    })();
+  }
+
+  function renderPrice(elId, type){
+    const p = PRICING[type][selectedNum];
+    const el = document.getElementById(elId);
+    if(!p){ el.innerHTML = ""; return; }
+    if(p.current < p.regular){
+      el.innerHTML = `<span class="now">¥${p.current.toLocaleString()}</span><span class="was">¥${p.regular.toLocaleString()}</span><span class="sale-tag">${SALE_UNTIL.slice(5).replace("-","/")}まで期間限定</span>`;
+    } else {
+      el.innerHTML = `<span class="now">¥${p.current.toLocaleString()}</span>`;
+    }
+  }
+
+  // isPlan180 … true＝180分旅館、"270"＝270分貸切＋喫茶室、false＝120分
+  function renderSlots(room, slots, isPlan180, isError, noneMsg){
+    const is270 = isPlan180 === "270";
+    if(is270) isPlan180 = false;
+    const wrap = document.getElementById(room === "amaterasu" ? "slotsAmaterasu" : "slotsTsukuyomi");
+    const titleEl = document.getElementById(room === "amaterasu" ? "titleAmaterasu" : "titleTsukuyomi");
+    const baseTitle = room === "amaterasu" ? "天照 AMATERASU" : "月読 TSUKUYOMI";
+    titleEl.textContent = is270 ? baseTitle + "（270分貸切＋喫茶室）" : (isPlan180 ? baseTitle + "（180分旅館）" : baseTitle);
+    const roomName = room === "amaterasu" ? "天照" : "月読";
+
+    wrap.innerHTML = "";
+    if(isError){
+      const err = document.createElement("div");
+      err.style.cssText = "font-size:12.5px;color:var(--warn-ink);font-weight:700;line-height:1.7;";
+      err.textContent = "空き状況をうまく取得できませんでした。もう一度「日にち」を選び直してお試しください。";
+      wrap.appendChild(err);
+      return;
+    }
+    if(!slots.length){
+      const none = document.createElement("div");
+      none.style.cssText = "font-size:12.5px;color:var(--sub);";
+      none.textContent = noneMsg || (is270 ? "この日は、4時間半とれる空きがありません" : "この日は空きがありません");
+      wrap.appendChild(none);
+      return;
+    }
+    const durMin = is270 ? 270 : (isPlan180 ? 180 : 120);
+    const fmt = d => d.toLocaleTimeString("ja-JP", {hour:"2-digit", minute:"2-digit", timeZone:"Asia/Tokyo"});
+    slots.forEach(slot => {
+      const s = new Date(slot.start_at);
+      const e = new Date(s.getTime() + durMin * 60000);
+      const label = `${fmt(s)}–${fmt(e)}`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot-btn";
+      btn.textContent = label + " 空";
+      btn.addEventListener("click", () => openConfirm(room, roomName, slot.start_at, slot.team, label, isPlan180, is270));
+      wrap.appendChild(btn);
+    });
+  }
+
+  // ---- 予約前の確認モーダル ----
+  const confirmOverlay = document.getElementById("confirmOverlay");
+  const confirmDetail = document.getElementById("confirmDetail");
+  const confirmStep1 = document.getElementById("confirmStep1");
+  const confirmStep2 = document.getElementById("confirmStep2");
+  const confirmNext = document.getElementById("confirmNext");
+  const confirmGo = document.getElementById("confirmGo");
+  const confirmBack = document.getElementById("confirmBack");
+  const confirmBack2 = document.getElementById("confirmBack2");
+  let pending = null;
+  // ---- 仮押さえの「引換券」をこの端末に10分間だけ保存する（2026-10-31追加） ----
+  //   決済ページから戻ったり画面を閉じたりしても、同じ端末なら「ご本人の仮押さえ」として予約し直せるようにする
+  function nogikuHoldLoad(){
+    try{
+      const d = JSON.parse(localStorage.getItem("nogiku_hold") || "null");
+      if(d && d.id && Date.now() - d.t < 10 * 60000) return d.id;
+      localStorage.removeItem("nogiku_hold");
+    }catch(e){}
+    return null;
+  }
+  function nogikuHoldSave(id){ try{ if(id) localStorage.setItem("nogiku_hold", JSON.stringify({ id: id, t: Date.now() })); }catch(e){} }
+  function nogikuHoldClear(){ try{ localStorage.removeItem("nogiku_hold"); }catch(e){} }
+  function nogikuHoldMine(){ const id = nogikuHoldLoad(); return id ? "&mine=" + encodeURIComponent(id) : ""; }
+  let holdId = nogikuHoldLoad();   // 入力画面で確保した枠のID（この端末に保存されていれば引き継ぐ）
+
+  const PREVIEW = true;   // 試運転ページ：枠の確保・予約・お支払いは行わない
+  function closeConfirm(){
+    confirmOverlay.classList.remove("open");
+    const s3 = document.getElementById("confirmStep3"); if(s3) s3.style.display = "none";
+    confirmStep1.style.display = "";
+    confirmStep2.style.display = "none";
+    pending = null;
+    if(holdId){                        // 確保していた枠を解放する
+      fetch(`${API_BASE}/release?id=${holdId}`).catch(()=>{});
+      nogikuHoldClear();
+      holdId = null;
+    }
+  }
+
+  function openConfirm(room, roomName, startIso, team, timeLabel, isPlan180, is270){
+    pending = { room, startIso, team, isPlan180, is270: !!is270, people: selectedNum, roomName, timeLabel };
+    const dateLabel = fmtDate(selectedDate);
+    const planLabel = is270 ? "（270分貸切＋喫茶室）" : (isPlan180 ? "（180分旅館）" : "");
+    confirmDetail.textContent = `${selectedNum}名・${dateLabel}・${roomName}${planLabel}・${timeLabel}でよろしいですか？`;
+    confirmStep1.style.display = "";
+    confirmStep2.style.display = "none";
+    confirmOverlay.classList.add("open");
+  }
+
+  // ---- 入力内容の保存（この端末の中だけ。サーバーには送りません） ----
+  const SAVE_KEY = "nogiku_guest_v1";
+  const SAVE_FIELDS = ["confirmTelCc","confirmTel","confirmLastName","confirmFirstName","confirmEmail",
+                       "confirmZip","confirmPref","confirmCity","confirmAddr1","confirmAddr2"];
+  function loadGuest(){
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){}
+    if(!data) return false;
+    SAVE_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if(el && data[id]) el.value = data[id];
+    });
+    document.getElementById("sqSavedNote").style.display = "block";
+    document.getElementById("confirmRemember").checked = true;  // 前回「保存する」を選んだ方は、引き続き保存
+    return true;
+  }
+  function saveGuest(){
+    if(!document.getElementById("confirmRemember").checked){ clearGuest(false); return; }
+    const data = {};
+    SAVE_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if(el) data[id] = el.value;
+    });
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch(e){}
+  }
+  function clearGuest(alsoClearForm){
+    try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+    document.getElementById("sqSavedNote").style.display = "none";
+    if(alsoClearForm){
+      SAVE_FIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.value = (id === "confirmTelCc") ? "81" : "";
+      });
+    }
+  }
+  document.getElementById("sqClearSaved").addEventListener("click", (e) => {
+    e.preventDefault();
+    clearGuest(true);
+    document.getElementById("confirmRemember").checked = false;
+  });
+
+  // ---- 郵便番号から住所を自動入力（2026-09-30追加） ----
+  //   ハイフンなし7けたの数字が入ったら、郵便番号検索サービス（zipcloud・日本郵便のデータ）に問い合わせて
+  //   都道府県・市区町村・町名を自動で入れる。お客様が後から直せるよう、欄はすべて残している。
+  //   調べるのは郵便番号だけで、お名前などは送らない。サービスが使えない時は、今まで通り手入力できる。
+  (function(){
+    const zipEl = document.getElementById("confirmZip");
+    const prefEl = document.getElementById("confirmPref");
+    const cityEl = document.getElementById("confirmCity");
+    const addr1El = document.getElementById("confirmAddr1");
+    const hintEl = document.getElementById("zipHint");
+    if(!zipEl || !prefEl || !cityEl || !addr1El) return;
+    const HINT = hintEl ? hintEl.innerHTML : "";
+    let lastZip = "", lastAutoAddr1 = "";
+    function setHint(html, color){ if(hintEl){ hintEl.innerHTML = html; hintEl.style.color = color || ""; } }
+    // 日本語入力（IME）がオンのまま打った場合、変換中に書き換えると入力が消えてしまうため、
+    // 変換中は何もせず、確定した時（compositionend）や欄を離れた時（change）にも判定する
+    let composing = false;
+    zipEl.addEventListener("compositionstart", () => { composing = true; });
+    zipEl.addEventListener("compositionend", () => { composing = false; handleZip(); });
+    zipEl.addEventListener("input", (e) => { if(composing || (e && e.isComposing)) return; handleZip(); });
+    zipEl.addEventListener("change", handleZip);
+    function handleZip(){
+      // 全角数字を半角に直し、数字以外（ハイフンなど）は取り除く
+      const digits = zipEl.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[^0-9]/g, "").slice(0, 7);
+      if(zipEl.value !== digits) zipEl.value = digits;
+      if(digits.length < 7){ if(!digits) setHint(HINT); return; }
+      if(digits === lastZip) return;
+      lastZip = digits;
+      setHint("住所を調べています…");
+      const ctrl = window.AbortController ? new AbortController() : null;
+      const timer = setTimeout(() => { if(ctrl) ctrl.abort(); }, 5000);
+      fetch("https://zipcloud.ibsnet.co.jp/api/search?zipcode=" + digits, ctrl ? { signal: ctrl.signal } : {})
+        .then(r => r.json())
+        .then(d => {
+          clearTimeout(timer);
+          const a = d && d.results && d.results[0];
+          if(!a){ setHint("この郵便番号の住所が見つかりませんでした。お手数ですが、下の欄にご入力ください。", "#a33"); return; }
+          prefEl.value = a.address1 || "";
+          cityEl.value = a.address2 || "";
+          if(!addr1El.value.trim() || addr1El.value === lastAutoAddr1){ addr1El.value = a.address3 || ""; lastAutoAddr1 = addr1El.value; }
+          setHint("住所を自動で入力しました。続けて番地・建物名をご入力ください。", "#2f6b4a");
+          try { addr1El.focus(); const n = addr1El.value.length; addr1El.setSelectionRange(n, n); } catch(e){}
+        })
+        .catch(() => { clearTimeout(timer); lastZip = ""; setHint("住所の自動入力ができませんでした。お手数ですが、下の欄にご入力ください。", "#a33"); });
+    }
+  })();
+
+  // 規約・キャンセルポリシーの同意チェックは、全文スクロールを条件とせず、その場でチェックできる仕様（2026-09-28変更）
+
+  // 【1画面目】はい、進む → 【2画面目】お客様情報へ
+  confirmNext.addEventListener("click", () => {
+    if(!pending) return;
+    const planLabel = pending.is270 ? "（270分貸切＋喫茶室）" : (pending.isPlan180 ? "（180分旅館）" : "");
+    document.getElementById("confirmSummary").textContent =
+      `${pending.people}名・${fmtDate(selectedDate)}・${pending.roomName}${planLabel}・${pending.timeLabel}`;
+    confirmStep1.style.display = "none";
+    confirmStep2.style.display = "";
+    loadGuest();
+    if(PREVIEW){ confirmGo.disabled = false; return; }   // 試運転：枠の確保はしない
+    // この時点で枠を確保しておく（入力中に他の人へ取られないように）
+    confirmGo.disabled = true;
+    const holdPath = pending.is270 ? "/hold270" : "/hold";
+    const holdPlan = pending.is270 ? "kissa270_" + pending.room : planKey(pending.room, pending.isPlan180);
+    fetch(`${API_BASE}${holdPath}?start_at=${encodeURIComponent(pending.startIso)}&team=${encodeURIComponent(pending.team || "")}&plan=${holdPlan}&people=${pending.people}${holdId ? "&prev=" + holdId : ""}${utmParam}`)
+      .then(r => r.json())
+      .then(d => {
+        confirmGo.disabled = false;
+        if(d && d.ok){ holdId = d.hold_id; nogikuHoldSave(holdId); }
+        else {
+          alert((d && d.message) || "この枠はただ今お手続き中です。別の時間をお選びください。");
+          closeConfirm();
+        }
+      })
+      .catch(() => { confirmGo.disabled = false; });
+  });
+
+  confirmBack.addEventListener("click", closeConfirm);
+  confirmBack2.addEventListener("click", () => {
+    confirmStep2.style.display = "none";
+    confirmStep1.style.display = "";
+    if(holdId){
+      fetch(`${API_BASE}/release?id=${holdId}`).catch(()=>{});
+      nogikuHoldClear();
+      holdId = null;
+    }
+  });
+  confirmOverlay.addEventListener("click", (e) => {
+    if(e.target === confirmOverlay) closeConfirm();
+  });
+
+  // ---- 電話番号のチェック（2026-10-10追加）：0から始まる日本の番号だけ受け付ける。入力内容は書き換えない ----
+  // 国番号＋番号を、Squareと同じ世界共通の書き方（+81…）にする。正しくなければ null
+  //   日本の番号は「090…」「90…」どちらでも同じ番号（世界のルールで、国番号をつける時は最初の0を取る）
+  function telToE164(cc, v){
+    let raw = String(v || "").replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\s\-‐－ー―()（）.]/g, "");
+    if(!/^\+?\d+$/.test(raw)) return null;
+    let d = raw.startsWith("+") ? raw.slice(1) : String(cc) + raw.replace(/^0/, "");
+    if(d.startsWith("81")){
+      const n = d.slice(2).replace(/^0/, "");
+      if(!/^[1-9]\d{8,9}$/.test(n)) return null;
+      return (/^[2-9]0/.test(n) ? n.length === 10 : n.length === 9) ? "+81" + n : null;
+    }
+    return /^[1-9]\d{7,14}$/.test(d) ? "+" + d : null;
+  }
+  function telIsValid(v){ return !!telToE164(document.getElementById("confirmTelCc").value, v); }
+  function showTelError(on){
+    document.getElementById("telError").style.display = on ? "block" : "none";
+    document.getElementById("confirmTel").classList.toggle("sq-invalid", on);
+  }
+  (function(){
+    const te = document.getElementById("confirmTel");
+    te.addEventListener("blur", () => { const v = te.value.trim(); showTelError(v !== "" && !telIsValid(v)); });
+    te.addEventListener("input", () => { if(te.classList.contains("sq-invalid") && telIsValid(te.value.trim())) showTelError(false); });
+    document.getElementById("confirmTelCc").addEventListener("change", () => { const v = te.value.trim(); if(v !== "") showTelError(!telIsValid(v)); });
+  })();
+
+  // 【2画面目】お支払いへ進む
+  confirmGo.addEventListener("click", async () => {
+    if(!pending) return;
+    const tel = document.getElementById("confirmTel").value.trim();
+    const lastName = document.getElementById("confirmLastName").value.trim();
+    const firstName = document.getElementById("confirmFirstName").value.trim();
+    const email = document.getElementById("confirmEmail").value.trim();
+    const zip = document.getElementById("confirmZip").value.trim();
+    const pref = document.getElementById("confirmPref").value.trim();
+    const city = document.getElementById("confirmCity").value.trim();
+    const addr1 = document.getElementById("confirmAddr1").value.trim();
+    const addr2 = document.getElementById("confirmAddr2").value.trim();
+    const note = document.getElementById("confirmNote").value.trim();
+
+    if(PREVIEW){ showPowder(); return; }   // 試運転：入力チェックなしで次の画面へ
+    if(!tel){ alert("電話番号を入力してください"); document.getElementById("confirmTel").focus(); return; }
+    if(!telIsValid(tel)){ showTelError(true); const te = document.getElementById("confirmTel"); te.focus(); te.scrollIntoView({block:"center"}); return; }
+    const telSend = telToE164(document.getElementById("confirmTelCc").value, tel);   // 例：+819012345678
+    if(!lastName || !firstName){ alert("姓名を入力してください"); document.getElementById("confirmLastName").focus(); return; }
+    if(!document.getElementById("confirmTerms").checked){ alert("ご利用規約・キャンセルポリシーへの同意をお願いします"); document.getElementById("confirmTerms").focus(); return; }
+
+    if(PREVIEW){ showPowder(); return; }
+    saveGuest();
+    const name = `${lastName} ${firstName}`;
+    const addr = [pref, city, addr1, addr2].filter(Boolean).join("");
+    const p = pending;
+    confirmGo.disabled = true;
+    confirmGo.textContent = "予約枠を確保しています…";
+    try {
+      const plan = p.is270 ? "kissa270_" + p.room : planKey(p.room, p.isPlan180);
+      const q = new URLSearchParams({
+        plan, people: p.people, start_at: p.startIso, team: p.team || "",
+        name, last_name: lastName, first_name: firstName, tel: telSend, email, addr, note, zip, hold: holdId || "", utm: utmTag, ref: refTag, fu: srcParams.fu, fr: srcParams.fr, lu: srcParams.lu, lr: srcParams.lr, terms: "1"
+      });
+      const r = await fetch(`${API_BASE}${p.is270 ? "/book270" : "/book"}`, { method: "POST", body: q });
+      const data = await r.json();
+      if(data && data.ok && data.url){
+        nogikuHoldSave(data.hold_id || holdId);   // 決済ページから戻っても、ご本人として予約し直せるように
+        window.location.href = data.url; // 予約確保済み → Squareの安全な決済ページへ
+        return;
+      }
+      alert(data && data.message ? data.message : "予約枠を確保できませんでした。別の時間でお試しください。");
+    } catch(e){
+      alert("通信エラーが発生しました。時間をおいてもう一度お試しください。");
+    }
+    confirmGo.disabled = false;
+    confirmGo.textContent = "お支払いへ進む";
+    closeConfirm();
+  });
+</script>
+<!-- 部屋の写真ギャラリー -->
+<div class="gal-overlay" id="galOverlay" role="dialog" aria-modal="true" aria-label="写真">
+  <div class="gal-top"><div class="gal-title" id="galTitle"></div><button type="button" class="gal-close" id="galClose" aria-label="閉じる">×</button></div>
+  <div class="gal-track" id="galTrack"></div>
+  <div class="gal-bottom"><button type="button" class="gal-nav" id="galPrev" aria-label="前の写真">‹</button><span class="gal-count" id="galCount"></span><button type="button" class="gal-nav" id="galNext" aria-label="次の写真">›</button></div>
+</div>
+<script>
+(function(){
+  const PHOTOS = {
+    amaterasu: { title: "天照 AMATERASU", video: ["amaterasu_video.mp4","amaterasu_video.webm","amaterasu.jpg"], list: [["amaterasu.jpg","天照"],["amaterasu_sauna.jpg","サウナ室"],["amaterasu_coldbath.jpg","水風呂"],["amaterasu_outdoor.jpg","外気浴スペース"],["amaterasu_onsen.jpg","温泉"],["amaterasu_changing.jpg","脱衣所"],["amaterasu_water.jpg","ウォーターサーバー"]] },
+    tsukuyomi: { title: "月読 TSUKUYOMI", video: ["tsukuyomi_video.mp4","tsukuyomi_video.webm","tsukuyomi.jpg"], list: [["tsukuyomi.jpg","月読"],["tsukuyomi_sauna.jpg","サウナ室"],["tsukuyomi_coldbath.jpg","水風呂"],["tsukuyomi_outdoor.jpg","外気浴スペース"],["tsukuyomi_onsen.jpg","温泉"],["tsukuyomi_changing.jpg","脱衣所"],["tsukuyomi_water.jpg","ウォーターサーバー"]] },
+    ryokan180: { title: "180分旅館", list: [["ryokan180_plus60.jpg","","180分旅館 ＋60分で、これ全部。コーヒー・お茶、アイスバー、お菓子、レトロゲーム、パウダールーム"]] },
+    kissa270: { title: "270分貸切＋喫茶室", list: [["kissa270.webp","","平日限定・2名様から。270分（4時間半）、2枠分の料金で＋30分、さらに喫茶室も。コーヒー・お茶飲み放題、アイスバー、お菓子、レトロゲーム、浴衣の貸し出し"]] }
+  };
+  const ov = document.getElementById("galOverlay"), track = document.getElementById("galTrack");
+  const countEl = document.getElementById("galCount");
+  let total = 0, savedOverflow = "", curRoom = "";
+  // 見られたものを数える（項目ごとに、1回の訪問で1回だけ送る。個人の情報は送らない）
+  const VIEW_ID = { amaterasu: "ama", tsukuyomi: "tsu" };
+  function sendView(k){
+    return;   // 試運転ページでは数えない
+    try{
+      if(location.protocol !== "https:" || sessionStorage.getItem("nogiku_view_" + k)) return;
+      sessionStorage.setItem("nogiku_view_" + k, "1");
+      fetch("https://api.nogikusauna.com/view?k=" + k, { mode: "no-cors", keepalive: true }).catch(function(){});
+    }catch(e){}
+  }
+  function current(){ return Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); }
+  function updateCount(){ countEl.textContent = (Math.min(total, current() + 1)) + " / " + total; }
+  function open(room){
+    const g = PHOTOS[room]; if(!g) return;
+    curRoom = room;
+    if(room === "ryokan180") sendView("r180");
+    if(room === "kissa270") sendView("k270");
+    document.getElementById("galTitle").textContent = g.title;
+    // 1枚目は動画（押したときだけ読み込んで再生。音なし）
+    const v = g.video;
+    const videoSlide = v ? '<div class="gal-slide"><div class="gal-video"><video id="galVideo" preload="none" muted playsinline loop poster="' + v[2] + '"><source src="' + v[0] + '" type="video/mp4"><source src="' + v[1] + '" type="video/webm"></video><button type="button" class="gal-play" id="galPlay" aria-label="動画を再生">▶</button></div><div class="gal-cap">動画（音は出ません）</div></div>' : '';
+    track.innerHTML = videoSlide + g.list.map(p => '<div class="gal-slide"><img src="' + p[0] + '" alt="' + (p[2] || (g.title + ' ' + p[1])) + '" loading="lazy">' + (p[1] ? '<div class="gal-cap">' + p[1] + '</div>' : '') + '</div>').join("");
+    total = g.list.length + (v ? 1 : 0);
+    ov.classList.toggle("single", total === 1);   // 1枚だけのときは ‹ › と枚数を出さない
+    const pb = document.getElementById("galPlay"), vid = document.getElementById("galVideo");
+    if(pb && vid){
+      const playIt = () => { if(VIEW_ID[curRoom]) sendView(VIEW_ID[curRoom] + "_video"); vid.play().then(() => { pb.style.display = "none"; }).catch(() => { vid.controls = true; pb.style.display = "none"; }); };
+      pb.addEventListener("click", playIt);
+      vid.addEventListener("click", () => { if(vid.paused) playIt(); else { vid.pause(); pb.style.display = ""; } });
+    }
+    savedOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";        // 後ろの画面が動かないように
+    ov.classList.add("open");
+    track.scrollLeft = 0; updateCount();
+  }
+  function stopVideo(){ const vid = document.getElementById("galVideo"), pb = document.getElementById("galPlay"); if(vid && !vid.paused){ vid.pause(); if(pb) pb.style.display = ""; } }
+  function close(){ stopVideo(); ov.classList.remove("open"); document.body.style.overflow = savedOverflow; track.innerHTML = ""; }
+  function go(d){ const i = Math.max(0, Math.min(total - 1, current() + d)); track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" }); }
+  document.querySelectorAll(".gal-open").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); open(b.dataset.room); }));  // プランのカードの中のボタンは、押してもプランを選んだことにしない
+  document.getElementById("galClose").addEventListener("click", close);
+  document.getElementById("galPrev").addEventListener("click", () => go(-1));
+  document.getElementById("galNext").addEventListener("click", () => go(1));
+  track.addEventListener("scroll", () => requestAnimationFrame(() => { updateCount(); if(current() !== 0){ stopVideo(); if(VIEW_ID[curRoom] && ov.classList.contains("open")) sendView(VIEW_ID[curRoom] + "_photo"); } }));
+  ov.addEventListener("click", e => { if(e.target === ov || e.target.classList.contains("gal-slide")) close(); });
+  document.addEventListener("keydown", e => { if(!ov.classList.contains("open")) return; if(e.key === "Escape") close(); if(e.key === "ArrowRight") go(1); if(e.key === "ArrowLeft") go(-1); });
+})();
+</script>
+<script>
+  // ---- 試運転：パウダールームのご案内（120分プラン・1〜2名のときだけ） ----
+  const PW = { room: { name: "パウダールーム45分", price: 1000 }, set: { name: "パウダールーム45分＋おでん缶・ドリンク2本", price: 1500 } };
+  function yen(n){ return "¥" + Number(n).toLocaleString(); }
+  function basePrice(){
+    const t = judgeType(selectedDate) === "weekend" ? "weekend" : "weekday";
+    return (PRICING[t][pending.people] || {}).current || 0;
+  }
+  function renderPw(){
+    const k = (document.querySelector('input[name="pw"]:checked') || {}).value || "none";
+    document.querySelectorAll(".pw-opt").forEach(el => el.classList.toggle("on", el.dataset.k === k));
+    const n = Number(pending.people), base = basePrice();
+    let html = `<div class="r"><span>120分貸切（${n}名）</span><span>${yen(base)}</span></div>`;
+    let total = base;
+    if(PW[k]){ const add = PW[k].price * n; total += add; html += `<div class="r"><span>${PW[k].name} × ${n}</span><span>${yen(add)}</span></div>`; }
+    html += `<div class="r t"><span>お支払い合計</span><span>${yen(total)}</span></div>`;
+    document.getElementById("pwSum").innerHTML = html;
+  }
+  function showPowder(){
+    const is120 = !pending.is270 && !pending.isPlan180;
+    const done = document.getElementById("pvDone");
+    if(!(is120 && Number(pending.people) <= 2)){
+      alert("【試運転】このご予約（" + (pending.is270 ? "270分" : pending.isPlan180 ? "180分旅館" : pending.people + "名") + "）では、パウダールームのご案内は出さずに、そのままお支払いページへ進みます。");
+      return;
+    }
+    document.getElementById("confirmStep2").style.display = "none";
+    document.getElementById("confirmStep3").style.display = "";
+    document.getElementById("pwFixed").textContent = `※ご予約の人数分（${pending.people}名分）でのお申し込みとなります。`;
+    document.querySelector('input[name="pw"][value="none"]').checked = true;
+    done.style.display = "none";
+    renderPw();
+  }
+  document.querySelectorAll('input[name="pw"]').forEach(r => r.addEventListener("change", renderPw));
+  document.getElementById("pwBack").addEventListener("click", () => {
+    document.getElementById("confirmStep3").style.display = "none";
+    document.getElementById("confirmStep2").style.display = "";
+  });
+  document.getElementById("pwGo").addEventListener("click", () => {
+    const d = document.getElementById("pvDone"); d.style.display = "block"; d.scrollIntoView({block:"nearest"});
+  });
+</script>
+</body>
+</html>
