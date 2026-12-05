@@ -176,6 +176,50 @@ async function findKissa270() {
   return out;
 }
 
+// ==========================================================================
+// パウダールーム（追加オプション・2026-12追加）
+//   ・120分プランで1〜2名のご予約だけ、「ご一緒にいかがですか？」で追加できる
+//   ・Squareに登録した「パウダールーム45分」「パウダールーム45分＋おでん缶・ドリンク2本」の商品を名前で探す
+//     （商品を2つに分けても、1つの商品に種類を2つ入れても、どちらでも見つけられる）
+//   ・決済ページに「パウダールーム × 人数」の行を足す。人数は予約の人数で固定（選べない）
+//   ・POWDER_PUBLIC が false の間は、管理画面と同じ合言葉（key）を付けた試運転だけ。
+//     試運転のときは、決済ページの120分の行を「【テスト】120分貸切 ¥10」に置き換える（Squareのサービスは変えない）
+// ==========================================================================
+const POWDER_PUBLIC = false;
+const POWDER_PLANS = { amaterasu120: 1, tsukuyomi120: 1 };
+const POWDER_MAX_PEOPLE = 2;
+function powderKeyOk(q) {
+  const k = config.ADMIN_KEY || '';
+  return k.length >= 16 && q.get('key') === k;
+}
+let powderCache = null, powderCachedAt = 0;
+async function findPowder() {
+  if (powderCache && Date.now() - powderCachedAt < 10 * 60000) return powderCache;
+  const out = {};
+  let cursor = '';
+  for (let page = 0; page < 20; page++) {
+    const r = await sq('GET', '/v2/catalog/list?types=ITEM' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    if (!r.ok) break;
+    (r.data.objects || []).forEach(o => {
+      const name = (o.item_data && o.item_data.name) || '';
+      if (o.is_deleted || name.indexOf('パウダールーム') === -1) return;
+      ((o.item_data && o.item_data.variations) || []).forEach(v => {
+        if (v.is_deleted) return;
+        const vd = v.item_variation_data || {};
+        const vname = vd.name || '';
+        const kind = (name + ' ' + vname).indexOf('おでん') !== -1 ? 'set' : 'room';
+        if (out[kind]) return;
+        const shown = (vname && vname !== 'Regular' && vname !== '通常' && vname.indexOf('パウダールーム') === -1 && name.indexOf(vname) === -1) ? name + '（' + vname + '）' : name;
+        out[kind] = { id: v.id, name: shown, price: vd.price_money ? vd.price_money.amount : null };
+      });
+    });
+    cursor = r.data.cursor || '';
+    if (!cursor) break;
+  }
+  if (out.room || out.set) { powderCache = out; powderCachedAt = Date.now(); }
+  return out;
+}
+
 // ---- 予約可能な「部屋」(スタッフ)だけを使う（オーナー等の個人カレンダーを除外） ----
 let bookableTeamCache = null;
 let bookableTeamCachedAt = 0;
@@ -512,7 +556,8 @@ async function sweepPendingOnce() {
                   jp.date, jp.time, isHolidayJST(h.start_at) ? '土日祝' : '平日',
                   prefOnly(h.addr), total, h.id,
                   h.repeat || '', h.src || '', daysAhead(h.start_at), h.dev || ''],
-                  { '市区町村': cityOnly(h.addr), '支払い方法': 'Web事前決済', '最初の流入': h.first || '', '最後の流入': h.last || '' });
+                  { '市区町村': cityOnly(h.addr), '支払い方法': 'Web事前決済', '最初の流入': h.first || '', '最後の流入': h.last || '',
+                    'オプション': h.powder ? h.powder.name + '×' + h.people + (h.powderTest ? '（試運転）' : '') : '' });
         continue;
       }
     } catch (e) {}
@@ -590,7 +635,10 @@ async function createBookingFromHold(h) {
       location_id: locId,
       start_at: h.start_at,
       customer_note: h.note || '',
-      seller_note: 'Webサイト予約【決済済み】' + h.label + ' ' + h.people + '名 / ' + h.name + '様 / TEL:' + h.tel
+      seller_note: 'Webサイト予約【決済済み】' + h.label + ' ' + h.people + '名'
+        + (h.powder ? ' 【パウダールーム利用あり（' + h.people + '名）：' + h.powder.name + '】' : '')
+        + (h.powderTest ? '【試運転】' : '')
+        + ' / ' + h.name + '様 / TEL:' + h.tel
         + (h.email ? ' / ' + h.email : '') + (h.addr ? ' / ご住所:' + h.addr : '')
         + ' / 規約・キャンセルポリシー同意:済(' + (h.terms_agreed_at || '日時不明') + ')',
       appointment_segments: [{
@@ -868,7 +916,7 @@ function notifyRetireFailure(h, why) {
 //   どの枠が選ばれたか／どこまで進んだか／どの地域からか
 // ==========================================================================
 const LOG_PATH = path.join(__dirname, 'analytics.csv');
-const LOG_HEADER = '記録日時(JST),段階,プラン,部屋,人数,予約日,予約時刻,曜日区分,都道府県,金額,セッションID,新規/リピーター,流入元,何日前,端末,市区町村,支払い方法,最初の流入,最後の流入,返金額\n';
+const LOG_HEADER = '記録日時(JST),段階,プラン,部屋,人数,予約日,予約時刻,曜日区分,都道府県,金額,セッションID,新規/リピーター,流入元,何日前,端末,市区町村,支払い方法,最初の流入,最後の流入,返金額,オプション\n';
 const LOG_NAMES = LOG_HEADER.trim().split(',');
 const LOG_COLS = LOG_NAMES.length;
 // 2026-09-28に「市区町村」列を追加。古いanalytics.csvの見出し行に列名が無ければ、最初の1回だけ見出しを付け足す
@@ -884,7 +932,7 @@ function ensureLogHeader() {
     const first = (nl >= 0 ? csv.slice(0, nl) : csv).replace(/\r$/, '');
     // 後から追加した列（市区町村・支払い方法）のうち、見出しに無いものを右端に付け足す
     const have = first.replace(/^\ufeff/, '').split(',');
-    const missing = ['市区町村', '支払い方法', '最初の流入', '最後の流入', '返金額'].filter(c => have.indexOf(c) === -1);
+    const missing = ['市区町村', '支払い方法', '最初の流入', '最後の流入', '返金額', 'オプション'].filter(c => have.indexOf(c) === -1);
     if (!missing.length) return;
     fs.writeFileSync(LOG_PATH, first + ',' + missing.join(',') + (nl >= 0 ? csv.slice(nl) : '\n'));
   } catch (e) {}
@@ -1305,7 +1353,7 @@ function sumVisits(from, to, p) {
 // 予約ページの中で見られたもの（180分旅館とは？／部屋の写真・動画）。日ごと・項目ごとの人数だけを残す
 //   views.json = { "2026-10-17": { "r180": 3, "ama_photo": 5, ... } }
 const VIEWS_PATH = path.join(__dirname, 'views.json');
-const VIEW_KEYS = { r180: '180分旅館とは？', ama_photo: 'アマテラス　写真', ama_video: 'アマテラス　動画', tsu_photo: 'ツクヨミ　写真', tsu_video: 'ツクヨミ　動画', k270: '270分貸切とは？',
+const VIEW_KEYS = { r180: '180分旅館とは？', ama_photo: 'アマテラス　写真', ama_video: 'アマテラス　動画', tsu_photo: 'ツクヨミ　写真', tsu_video: 'ツクヨミ　動画', k270: '270分貸切とは？', pw_room: 'パウダールーム　詳しく見る', pw_set: 'パウダールーム＋おでん缶　詳しく見る',
   top_ama: 'トップ「天照を詳しく見る」', top_tsu: 'トップ「月読を詳しく見る」', top_r180: 'トップ「180分旅館を詳しく見る」',
   r180p_ama: '180分旅館ページ「天照を詳しく見る」', r180p_tsu: '180分旅館ページ「月読を詳しく見る」' };
 const VIEW_CLICK = { top_ama: 1, top_tsu: 1, top_r180: 1, r180p_ama: 1, r180p_tsu: 1 };  // これは「押された回数」で数える
@@ -1542,7 +1590,7 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
     <tr${moreCls(i)}${st ? ' style="' + st + '"' : ''}>
       <td data-label="支払日時">${esc(r['記録日時(JST)'] || '')}</td>
       <td data-label="利用日時">${esc(r['予約日'] || '')} ${esc(r['予約時刻'] || '')}</td>
-      <td data-label="プラン">${esc(r['プラン'] || '')} ${esc(r['部屋'] || '')}</td>
+      <td data-label="プラン">${esc(r['プラン'] || '')} ${esc(r['部屋'] || '')}${r['オプション'] ? '<br><span style="font-size:11px;color:#8a5a2b;font-weight:700;">＋' + esc(r['オプション']) + '</span>' : ''}</td>
       <td data-label="人数">${esc(r['人数'] || '')}${r['人数'] ? '名' : ''}</td>
       <td data-label="金額">${amountHtml(r)}</td>
       <td data-label="流入元">${esc(r['流入元'] || '')}${srcPath(r)}</td>
@@ -1561,7 +1609,7 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
   const upcomingHtml = upcoming.map((r, i) => `
     <tr class="${[r['予約日'] === todayJ ? 'is-today' : '', i >= SHOW_FIRST ? 'more' : ''].join(' ').trim()}">
       <td data-label="利用日時">${dayBadge(r['予約日'])}${dateJa(r['予約日'])} ${esc(r['予約時刻'] || '')}</td>
-      <td data-label="プラン">${esc(r['プラン'] || '')} ${esc(r['部屋'] || '')}</td>
+      <td data-label="プラン">${esc(r['プラン'] || '')} ${esc(r['部屋'] || '')}${r['オプション'] ? '<br><span style="font-size:11px;color:#8a5a2b;font-weight:700;">＋' + esc(r['オプション']) + '</span>' : ''}</td>
       <td data-label="人数">${esc(r['人数'] || '')}${r['人数'] ? '名' : ''}</td>
       <td data-label="金額">${amountHtml(r)}</td>
       <td data-label="流入元">${esc(r['流入元'] || '')}</td>
@@ -1691,7 +1739,7 @@ function dashboardPage(rows, failures, period, from, to, key, allRows, msg, visi
     <tr${moreCls(i)}>
       <td>${esc(r['記録日時(JST)'] || '')}</td>
       <td><span class="stage s${esc(stage.charAt(0))}">${esc(stage)}</span></td>
-      <td>${stage.charAt(0) === '⑤' ? esc((r['予約日'] || '') + '分') : esc(r['プラン'] || '') + ' ' + esc(r['部屋'] || '')}</td>
+      <td>${stage.charAt(0) === '⑤' ? esc((r['予約日'] || '') + '分') : esc(r['プラン'] || '') + ' ' + esc(r['部屋'] || '')}${r['オプション'] ? '<br><span style="font-size:11px;color:#8a5a2b;font-weight:700;">＋' + esc(r['オプション']) + '</span>' : ''}</td>
       <td>${esc(r['人数'] || '')}${r['人数'] ? '名' : ''}</td>
       <td>${stage.charAt(0) === '⑤' ? '' : esc(r['予約日'] || '') + ' ' + esc(r['予約時刻'] || '')}</td>
       <td>${esc(r['流入元'] || '')}</td>
@@ -2139,7 +2187,7 @@ const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   const clientIp = String(req.headers['x-real-ip'] || req.socket.remoteAddress || '');
   const LIMITS = { '/hold': 30, '/book': 15, '/paid-check': 30, '/release': 60, '/slots': 200, '/visit': 60, '/view': 60,
-    '/slots270': 100, '/hold270': 30, '/book270': 15 };
+    '/slots270': 100, '/hold270': 30, '/book270': 15, '/powder': 100 };
   if (LIMITS[url] && tooMany(clientIp, url, LIMITS[url], 10 * 60000)) {
     res.statusCode = 429;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -3097,6 +3145,19 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // ---- パウダールームの案内に出す内容（出してよいか・名前・値段） ----
+  if (url === '/powder' && req.method === 'GET') {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    const q = new URLSearchParams(req.url.split('?')[1] || '');
+    const test = !POWDER_PUBLIC && powderKeyOk(q);
+    if (!isConfigured() || (!POWDER_PUBLIC && !test)) { res.end(JSON.stringify({ ok: true, show: false })); return; }
+    findPowder().then(p => {
+      const opt = k => p[k] && p[k].price != null ? { name: p[k].name, price: p[k].price } : null;
+      res.end(JSON.stringify({ ok: true, show: !!(p.room || p.set), test, max_people: POWDER_MAX_PEOPLE, room: opt('room'), set: opt('set') }));
+    }).catch(() => res.end(JSON.stringify({ ok: true, show: false })));
+    return;
+  }
+
   if (url === '/book' && (req.method === 'GET' || req.method === 'POST')) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (!isConfigured()) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'not configured' })); return; }
@@ -3129,6 +3190,17 @@ const server = http.createServer((req, res) => {
       const tel = telN.display;
       const variation = pickVariation(plan, people, startAt);
       if (!variation) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'プランを認識できませんでした' })); return; }
+      // パウダールーム（追加オプション）：120分プラン・1〜2名だけ。人数分で固定
+      const powderKind = q.get('powder') || '';
+      // 試運転（合言葉付き・公開前）の120分のご予約は、追加しない場合も含めて、120分の行を¥10にする（誤って本当の料金を払わないように）
+      const powderTest = !POWDER_PUBLIC && powderKeyOk(q) && !!POWDER_PLANS[plan];
+      if (powderKind) {
+        if (powderKind !== 'room' && powderKind !== 'set') { res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'オプションが正しくありません' })); return; }
+        if (!POWDER_PUBLIC && !powderKeyOk(q)) { res.statusCode = 403; res.end(JSON.stringify({ ok: false, message: 'このオプションは、まだお申し込みいただけません。' })); return; }
+        if (!POWDER_PLANS[plan] || people < 1 || people > POWDER_MAX_PEOPLE) {
+          res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'パウダールームは、120分プラン・1〜2名様のご予約でお申し込みいただけます' })); return;
+        }
+      }
   
       // 自分の仮押さえ（入力画面で確保したもの）は引き継ぐ。他人のものなら断る
       const myHoldId = q.get('hold');
@@ -3210,23 +3282,35 @@ const server = http.createServer((req, res) => {
           if (firstName) prefill.buyer_address.last_name = firstName;
         }
   
+        const lineItems = [{
+          quantity: '1',
+          catalog_object_id: variation,
+          // 取引一覧でお客様名がすぐ分かるようにする（返金時に探しやすくするため）
+          note: (name ? name + '様 ' : '') + when.slice(5) + ' ' + people + '名'
+        }];
+        let powder = null;
+        if (powderKind) {
+          const pw = (await findPowder().catch(() => ({})))[powderKind];
+          if (!pw) { res.end(JSON.stringify({ ok: false, message: 'パウダールームの商品がSquareに見つかりませんでした。時間をおいてお試しください。' })); return; }
+          powder = { kind: powderKind, name: pw.name, id: pw.id };
+          lineItems.push({ quantity: String(people), catalog_object_id: pw.id });
+        }
+        if (powderTest) {
+          // 試運転：120分の行は、Squareのサービスを変えずに、その場だけの「【テスト】120分貸切 ¥10」にする
+          lineItems[0] = { name: '【テスト】120分貸切', quantity: '1', base_price_money: { amount: 10, currency: 'JPY' }, note: lineItems[0].note };
+        }
         const linkBody = {
           idempotency_key: 'pl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
           order: {
             location_id: locId,
-            line_items: [{
-              quantity: '1',
-              catalog_object_id: variation,
-              // 取引一覧でお客様名がすぐ分かるようにする（返金時に探しやすくするため）
-              note: (name ? name + '様 ' : '') + when.slice(5) + ' ' + people + '名'
-            }]
+            line_items: lineItems
           },
           checkout_options: {
             redirect_url: 'https://nogikusauna.com/booking.html?paid=1',
             ask_for_shipping_address: false
           },
           pre_populated_data: Object.keys(prefill).length ? prefill : undefined,
-          payment_note: name + '様 ' + MENU[plan].label + ' ' + people + '名 ' + when + '(JST)'
+          payment_note: name + '様 ' + MENU[plan].label + ' ' + people + '名 ' + when + '(JST)' + (powder ? ' ＋' + powder.name + '×' + people : '')
         };
         const pr = await sq('POST', '/v2/online-checkout/payment-links', linkBody);
         let link = pr.data.payment_link || {};
@@ -3255,6 +3339,7 @@ const server = http.createServer((req, res) => {
           order_id: link.order_id, link_id: link.id,
           plan, people, start_at: startAt, team, variation,
           label: MENU[plan].label,
+          powder: powder || undefined, powderTest: powderTest || undefined,
           name, lastName, firstName, tel, telE164, email, addr, zip, note,
           terms_agreed_at: jstNow(),
           src: src2, dev: dev2, first: first2, last: last2

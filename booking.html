@@ -492,6 +492,28 @@
 
   /* ---- お客様情報の入力（Square形式） ---- */
   .sq-box{max-width:420px;text-align:left;padding:0;overflow:hidden;}
+  /* ---- パウダールームのご案内（120分プラン・1〜2名／2026-12追加） ---- */
+  .pw-opt{display:block;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer;background:#fff;position:relative;}
+  .pw-opt input{position:absolute;opacity:0;pointer-events:none;}
+  .pw-opt .pw-row{display:flex;align-items:flex-start;gap:10px;}
+  .pw-opt .pw-dot{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid #b9ad92;margin-top:2px;box-sizing:border-box;}
+  .pw-opt.on{border-color:var(--ember);background:var(--ember-soft);}
+  .pw-opt.on .pw-dot{border:5px solid var(--ember);}
+  .pw-name{font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.5;}
+  .pw-price{font-size:13px;color:var(--ink);margin-top:2px;}
+  .pw-price b{font-size:15px;}
+  .pw-note{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.6;}
+  .pw-opt.best{border-color:#e0a24a;background:linear-gradient(180deg,#fff8ec 0%,#fff 100%);}
+  .pw-opt.best.on{border-color:var(--ember);background:var(--ember-soft);}
+  .pw-badge{display:inline-block;background:var(--ember);color:#fff;font-size:11px;font-weight:800;border-radius:100px;padding:2px 10px;margin-bottom:4px;}
+  .pw-plus{display:inline-block;color:var(--ember);font-weight:800;font-size:12.5px;margin-top:4px;}
+  .pw-none{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);padding:6px 4px 2px;cursor:pointer;}
+  .pw-sum{background:var(--cream2);border-radius:10px;padding:10px 12px;margin:14px 0 6px;font-size:13px;line-height:1.9;}
+  .pw-sum .r{display:flex;justify-content:space-between;}
+  .pw-sum .t{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:800;font-size:15px;}
+  .pw-opt .pw-more{display:inline-block;margin-top:8px;padding:6px 16px;font-size:12.5px;}
+  .pw-fixed{font-size:12px;color:var(--sub);margin:2px 0 8px;line-height:1.7;}
+  .pw-tot{display:block;color:var(--ember);font-weight:800;font-size:13px;}
   .sq-head{padding:22px 22px 16px;text-align:center;border-bottom:1px solid var(--line);}
   .sq-h1{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--ink);}
   .sq-h2{font-size:12.5px;color:var(--sub);margin-top:2px;}
@@ -820,6 +842,46 @@
   </div>
 
   <!-- 【2画面目】お客様情報の入力（Square形式） -->
+  <div class="confirm-box sq-box" id="confirmStep3" style="display:none;">
+    <div class="sq-head">
+      <div class="sq-h1">ご一緒にいかがですか？</div>
+      <div class="sq-h2">120分を、サウナと温泉にたっぷり使いきりませんか。</div>
+    </div>
+    <div class="sq-scroll">
+      <label class="pw-opt" data-k="room">
+        <input type="radio" name="pw" value="room">
+        <div class="pw-row"><span class="pw-dot"></span><div>
+          <div class="pw-name">パウダールーム45分</div>
+          <div class="pw-price">1名 <b class="pw-unit" data-k="room">¥1,000</b>（税込）<span class="pw-tot" data-k="room"></span></div>
+          <div class="pw-note">サウナは120分ギリギリまで。<br>そのあとは別室のパウダールームで、髪を乾かしたり、お化粧をしたり、時間を気にせずゆっくり身支度できます。</div>
+          <button type="button" class="gal-open plan-info pw-more" data-room="powder_room">詳しく見る</button>
+        </div></div>
+      </label>
+      <label class="pw-opt best" data-k="set">
+        <input type="radio" name="pw" value="set">
+        <div class="pw-row"><span class="pw-dot"></span><div>
+          <div class="pw-badge">おすすめ</div>
+          <div class="pw-name">パウダールーム45分＋おでん缶・ドリンク2本</div>
+          <div class="pw-price">1名 <b class="pw-unit" data-k="set">¥1,500</b>（税込）<span class="pw-tot" data-k="set"></span></div>
+          <div class="pw-note">上のパウダールームに、おでん缶・ポカリスエット・オロナミンCが付きます。</div>
+          <div class="pw-plus" id="pwPlus">パウダールームのみ＋¥500</div>
+          <button type="button" class="gal-open plan-info pw-more" data-room="powder_set">詳しく見る</button>
+        </div></div>
+      </label>
+      <label class="pw-opt" data-k="none">
+        <input type="radio" name="pw" value="none" checked>
+        <div class="pw-row"><span class="pw-dot"></span><div><div class="pw-name">追加しない</div></div></div>
+      </label>
+      <div class="pw-fixed">※お部屋（サウナ室）にも、パウダースペースはございます。こちらは、お部屋とは別のパウダールームをご利用いただけるプランです。</div>
+      <div class="pw-fixed" id="pwFixed"></div>
+      <div class="pw-sum" id="pwSum"></div>
+    </div>
+    <div class="confirm-actions">
+      <button type="button" class="btn-back" id="pwBack">戻る</button>
+      <button type="button" class="btn-go" id="pwGo">お支払いへ進む</button>
+    </div>
+  </div>
+
   <div class="confirm-box sq-box" id="confirmStep2" style="display:none;">
     <div class="sq-head">
       <div class="sq-h1">ご予約手続き</div>
@@ -1299,6 +1361,7 @@
 
   function closeConfirm(){
     confirmOverlay.classList.remove("open");
+    const s3 = document.getElementById("confirmStep3"); if(s3) s3.style.display = "none";
     confirmStep1.style.display = "";
     confirmStep2.style.display = "none";
     pending = null;
@@ -1310,6 +1373,7 @@
   }
 
   function openConfirm(room, roomName, startIso, team, timeLabel, isPlan180, is270){
+    powderChoice = null;
     pending = { room, startIso, team, isPlan180, is270: !!is270, people: selectedNum, roomName, timeLabel };
     const dateLabel = fmtDate(selectedDate);
     const planLabel = is270 ? "（270分貸切＋喫茶室）" : (isPlan180 ? "（180分旅館）" : "");
@@ -1499,6 +1563,13 @@
     const name = `${lastName} ${firstName}`;
     const addr = [pref, city, addr1, addr2].filter(Boolean).join("");
     const p = pending;
+    // パウダールームのご案内（120分プラン・1〜2名）：先に「ご一緒にいかがですか？」を出す
+    if(powderEligible(p) && powderChoice === null){
+      powderForm = { name, lastName, firstName, telSend, email, addr, note, zip };
+      showPowder();
+      return;
+    }
+    const pw = powderChoice && powderChoice !== "none" ? powderChoice : "";
     confirmGo.disabled = true;
     confirmGo.textContent = "予約枠を確保しています…";
     try {
@@ -1507,6 +1578,8 @@
         plan, people: p.people, start_at: p.startIso, team: p.team || "",
         name, last_name: lastName, first_name: firstName, tel: telSend, email, addr, note, zip, hold: holdId || "", utm: utmTag, ref: refTag, fu: srcParams.fu, fr: srcParams.fr, lu: srcParams.lu, lr: srcParams.lr, terms: "1"
       });
+      if(pw) q.set("powder", pw);
+      if(POWDER_KEY && POWDER && POWDER.test) q.set("key", POWDER_KEY);   // 試運転：120分も¥10になる
       const r = await fetch(`${API_BASE}${p.is270 ? "/book270" : "/book"}`, { method: "POST", body: q });
       const data = await r.json();
       if(data && data.ok && data.url){
@@ -1520,7 +1593,69 @@
     }
     confirmGo.disabled = false;
     confirmGo.textContent = "お支払いへ進む";
+    powderChoice = null;
     closeConfirm();
+  });
+
+  // ==========================================================================
+  // パウダールームのご案内（2026-12追加）
+  //   120分プラン・1〜2名のときだけ、お支払いへ進む前に「ご一緒にいかがですか？」を出す。
+  //   名前・値段はSquareの登録内容をサーバーから受け取る。人数は予約の人数で固定。
+  //   公開前は、管理画面と同じ合言葉（?key=）を付けて開いた時だけ出る（試運転）
+  // ==========================================================================
+  let POWDER = null, powderChoice = null, powderForm = null;
+  const POWDER_KEY = (function(){ try{ return new URLSearchParams(location.search).get("key") || ""; }catch(e){ return ""; } })();
+  fetch(`${API_BASE}/powder${POWDER_KEY ? "?key=" + encodeURIComponent(POWDER_KEY) : ""}`)
+    .then(r => r.json()).then(d => { if(d && d.ok && d.show) POWDER = d; }).catch(() => {});
+  function powderEligible(p){
+    return !!(POWDER && p && !p.is270 && !p.isPlan180 && Number(p.people) >= 1 && Number(p.people) <= (POWDER.max_people || 2));
+  }
+  function pwYen(n){ return "¥" + Number(n).toLocaleString(); }
+  function pwBase(){
+    if(POWDER && POWDER.test) return 10;   // 試運転：120分は「【テスト】120分貸切 ¥10」
+    const t = judgeType(selectedDate) === "weekend" ? "weekend" : "weekday";
+    return (PRICING[t][pending.people] || {}).current || 0;
+  }
+  function renderPw(){
+    const k = (document.querySelector('input[name="pw"]:checked') || {}).value || "none";
+    document.querySelectorAll(".pw-opt").forEach(el => el.classList.toggle("on", el.dataset.k === k));
+    const n = Number(pending.people), base = pwBase();
+    let html = `<div class="r"><span>${POWDER && POWDER.test ? "【テスト】" : ""}120分貸切（${n}名）</span><span>${pwYen(base)}</span></div>`;
+    let total = base;
+    if(POWDER && POWDER[k]){ const add = POWDER[k].price * n; total += add; html += `<div class="r"><span>${POWDER[k].name} × ${n}</span><span>${pwYen(add)}</span></div>`; }
+    html += `<div class="r t"><span>お支払い合計</span><span>${pwYen(total)}</span></div>`;
+    document.getElementById("pwSum").innerHTML = html;
+  }
+  function showPowder(){
+    const n = Number(pending.people);
+    ["room","set"].forEach(k => {
+      const opt = document.querySelector(`.pw-opt[data-k="${k}"]`);
+      if(!POWDER[k]){ opt.style.display = "none"; return; }
+      opt.style.display = "";
+      opt.querySelector(".pw-unit").textContent = pwYen(POWDER[k].price);
+      opt.querySelector(".pw-tot").textContent = `${n}名様で ＋${pwYen(POWDER[k].price * n)}`;
+    });
+    const plus = document.getElementById("pwPlus");
+    if(plus){
+      if(POWDER.room && POWDER.set){ plus.style.display = ""; plus.textContent = `パウダールームのみ＋${pwYen(POWDER.set.price - POWDER.room.price)}`; }
+      else plus.style.display = "none";
+    }
+    document.getElementById("pwFixed").textContent = `※ご予約の人数分（${n}名分）でのお申し込みとなります。`;
+    document.querySelector('input[name="pw"][value="none"]').checked = true;
+    renderPw();
+    document.getElementById("confirmStep2").style.display = "none";
+    document.getElementById("confirmStep3").style.display = "";
+  }
+  document.querySelectorAll('input[name="pw"]').forEach(r => r.addEventListener("change", renderPw));
+  document.getElementById("pwBack").addEventListener("click", () => {
+    document.getElementById("confirmStep3").style.display = "none";
+    document.getElementById("confirmStep2").style.display = "";
+  });
+  document.getElementById("pwGo").addEventListener("click", () => {
+    powderChoice = (document.querySelector('input[name="pw"]:checked') || {}).value || "none";
+    document.getElementById("confirmStep3").style.display = "none";
+    document.getElementById("confirmStep2").style.display = "";
+    confirmGo.click();   // 入力内容はそのまま。選んだオプションを付けてお支払いへ
   });
 </script>
 <!-- 部屋の写真ギャラリー -->
@@ -1535,6 +1670,8 @@
     amaterasu: { title: "天照 AMATERASU", video: ["amaterasu_video.mp4","amaterasu_video.webm","amaterasu.jpg"], list: [["amaterasu.jpg","天照"],["amaterasu_sauna.jpg","サウナ室"],["amaterasu_coldbath.jpg","水風呂"],["amaterasu_outdoor.jpg","外気浴スペース"],["amaterasu_onsen.jpg","温泉"],["amaterasu_changing.jpg","脱衣所"],["amaterasu_water.jpg","ウォーターサーバー"]] },
     tsukuyomi: { title: "月読 TSUKUYOMI", video: ["tsukuyomi_video.mp4","tsukuyomi_video.webm","tsukuyomi.jpg"], list: [["tsukuyomi.jpg","月読"],["tsukuyomi_sauna.jpg","サウナ室"],["tsukuyomi_coldbath.jpg","水風呂"],["tsukuyomi_outdoor.jpg","外気浴スペース"],["tsukuyomi_onsen.jpg","温泉"],["tsukuyomi_changing.jpg","脱衣所"],["tsukuyomi_water.jpg","ウォーターサーバー"]] },
     ryokan180: { title: "180分旅館", list: [["ryokan180_plus60.jpg","","180分旅館 ＋60分で、これ全部。コーヒー・お茶、アイスバー、お菓子、レトロゲーム、パウダールーム"]] },
+    powder_room: { title: "パウダールーム45分", list: [["powder_room.webp","","パウダールーム45分。サウナは120分ギリギリまで楽しめる。そのあとは別室のパウダールームで身支度。1名1,000円（税込）"]] },
+    powder_set: { title: "パウダールーム45分＋おでん缶・ドリンク2本", list: [["powder_set.webp","","おすすめ。パウダールーム45分＋おでん缶・ドリンク2本。オロナミンCとポカリスエットでオロポにもできます。1名1,500円（税込）"]] },
     kissa270: { title: "270分貸切＋喫茶室", list: [["kissa270.webp","","平日限定・2名様から。270分（4時間半）、2枠分の料金で＋30分、さらに喫茶室も。コーヒー・お茶飲み放題、アイスバー、お菓子、レトロゲーム、浴衣の貸し出し"]] }
   };
   const ov = document.getElementById("galOverlay"), track = document.getElementById("galTrack");
@@ -1556,6 +1693,8 @@
     curRoom = room;
     if(room === "ryokan180") sendView("r180");
     if(room === "kissa270") sendView("k270");
+    if(room === "powder_room") sendView("pw_room");
+    if(room === "powder_set") sendView("pw_set");
     document.getElementById("galTitle").textContent = g.title;
     // 1枚目は動画（押したときだけ読み込んで再生。音なし）
     const v = g.video;
@@ -1577,7 +1716,7 @@
   function stopVideo(){ const vid = document.getElementById("galVideo"), pb = document.getElementById("galPlay"); if(vid && !vid.paused){ vid.pause(); if(pb) pb.style.display = ""; } }
   function close(){ stopVideo(); ov.classList.remove("open"); document.body.style.overflow = savedOverflow; track.innerHTML = ""; }
   function go(d){ const i = Math.max(0, Math.min(total - 1, current() + d)); track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" }); }
-  document.querySelectorAll(".gal-open").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); open(b.dataset.room); }));  // プランのカードの中のボタンは、押してもプランを選んだことにしない
+  document.querySelectorAll(".gal-open").forEach(b => b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open(b.dataset.room); }));  // プランのカードの中のボタンは、押してもプランを選んだことにしない
   document.getElementById("galClose").addEventListener("click", close);
   document.getElementById("galPrev").addEventListener("click", () => go(-1));
   document.getElementById("galNext").addEventListener("click", () => go(1));
