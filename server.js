@@ -136,14 +136,14 @@ function pickVariation(plan, people, startAtUtc) {
 //   ・NENMATSU_PUBLIC が false の間は、期間中の日は一般のお客様に売らない（「受付前」と表示）。
 //     管理画面と同じ合言葉（key）を付けた試運転だけ予約・決済ページまで進める
 // ==========================================================================
-const NENMATSU_PUBLIC = false;
+const NENMATSU_PUBLIC = true;               // 2026-12-13 公開（予約ページから年末年始料金で予約できる）
 const NENMATSU_FROM = '2026-12-28';
 const NENMATSU_TO = '2027-01-03';
 const NENMATSU_LABEL = '年末年始（12月28日〜1月3日）';
 const NENMATSU_CLOSED_MSG = '年末年始（12月28日〜1月3日）のご予約は、まもなく受付を開始します。';
 // 試運転用の日（2026-12-13追加）：合言葉付きの時だけ、この日も年末年始あつかいにし、決済は¥10にする
 //   （お客様には、この日はいつもどおりの料金）。公開（スイッチON）の時に空にする
-const NENMATSU_TEST_DAYS = ['2026-12-20'];
+const NENMATSU_TEST_DAYS = [];   // 2026-12-20 の試運転は終了
 function isNenmatsuDate(ds) { return typeof ds === 'string' && ds >= NENMATSU_FROM && ds <= NENMATSU_TO; }
 function isNenmatsuTestDay(ds, q) { return NENMATSU_TEST_DAYS.indexOf(ds) !== -1 && adminKeyOk(q); }
 function isNenmatsu(isoUtc) {
