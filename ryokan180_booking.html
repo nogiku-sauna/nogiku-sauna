@@ -459,6 +459,14 @@
   // ---- 予約API（本物の空き状況・予約確保・決済ページ） ----
   const API_BASE = "https://api.nogikusauna.com";
 
+  // ---- 年末年始の特別料金（2026-12追加） ----
+  //   期間中の料金はサーバー（Squareの年末年始サービス）から受け取って表示する
+  //   試運転：管理画面と同じ合言葉（?key=）を付けて開くと、14日より先の年末年始の日も選べる
+  const NENMATSU_FROM = "2026-12-28", NENMATSU_TO = "2027-01-03";
+  function isNenmatsu(ds){ return !!ds && ds >= NENMATSU_FROM && ds <= NENMATSU_TO; }
+  const NOGIKU_KEY = (function(){ try{ return new URLSearchParams(location.search).get("key") || ""; }catch(e){ return ""; } })();
+  const keyQ = NOGIKU_KEY ? "&key=" + encodeURIComponent(NOGIKU_KEY) : "";
+
   // ---- 流入元の印（?utm=◯◯）を覚えておく ----
   //   ページの最初で、印を30日間スマホに覚えさせている（nogiku_src）。
   //   報酬の判定に使う印：インフルエンサー（pr_〜）の印 → なければ最後に押したリンクの印 → なければ今回来た場所
@@ -605,7 +613,10 @@
   const today = new Date();
   today.setHours(0,0,0,0);
   let lastMonth = null;
-  for(let i=0; i<=14; i++){
+  const lastDayIndex = NOGIKU_KEY
+    ? Math.max(14, Math.round((new Date(NENMATSU_TO + "T00:00:00") - today) / 86400000))
+    : 14;
+  for(let i=0; i<=lastDayIndex; i++){
     const d = new Date(today);
     d.setDate(d.getDate() + i);
     const iso = toISO(d);
@@ -639,8 +650,12 @@
   let searchToken = 0;
   let hasShownOnce = false;
 
-  function renderPrice(room){
+  function renderPrice(room, nenData){
     const el = document.getElementById(room === "amaterasu" ? "priceAmaterasu" : "priceTsukuyomi");
+    if(nenData && nenData.nenmatsu){   // 年末年始：サーバーから受け取った料金
+      el.innerHTML = nenData.price != null ? `<span class="now">¥${Number(nenData.price).toLocaleString()}</span>` : "";
+      return;
+    }
     if(selectedMode === "180"){
       el.innerHTML = `<span class="now">¥${PRICE180[selectedNum].toLocaleString()}</span>`;
     } else {
@@ -649,7 +664,7 @@
     }
   }
 
-  function renderSlots(room, slots){
+  function renderSlots(room, slots, noneMsg){
     const wrap = document.getElementById(room === "amaterasu" ? "slotsAmaterasu" : "slotsTsukuyomi");
     const titleEl = document.getElementById(room === "amaterasu" ? "titleAmaterasu" : "titleTsukuyomi");
     const baseTitle = room === "amaterasu" ? "天照 AMATERASU" : "月読 TSUKUYOMI";
@@ -661,7 +676,7 @@
     if(!slots.length){
       const none = document.createElement("div");
       none.style.cssText = "font-size:12.5px;color:var(--sub);";
-      none.textContent = "この日は空きがありません";
+      none.textContent = noneMsg || "この日は空きがありません";
       wrap.appendChild(none);
       return;
     }
@@ -702,8 +717,8 @@
       let dataA = { slots: [] }, dataT = { slots: [] };
       try {
         const [ra, rt] = await Promise.all([
-          fetch(`${API_BASE}/slots?plan=${planKey("amaterasu", isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`),
-          fetch(`${API_BASE}/slots?plan=${planKey("tsukuyomi", isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`)
+          fetch(`${API_BASE}/slots?plan=${planKey("amaterasu", isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}${keyQ}`),
+          fetch(`${API_BASE}/slots?plan=${planKey("tsukuyomi", isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}${keyQ}`)
         ]);
         dataA = await ra.json();
         dataT = await rt.json();
@@ -718,14 +733,16 @@
       body.style.display = "block";
 
       const type = judgeType(selectedDate);
-      const typeLabel = type === "weekday" ? "平日" : "土日・祝日";
+      const nenDay = !!(dataA.nenmatsu || dataT.nenmatsu);
+      const typeLabel = nenDay ? "年末年始料金" : (type === "weekday" ? "平日" : "土日・祝日");
       const modeLabel = isPlan180 ? "180分旅館プラン" : "120分貸切のみ";
       document.getElementById("resultTag").textContent = `${modeLabel} ・ ${typeLabel} ・ ${fmtDate(selectedDate)} ・ ${selectedNum}名`;
 
-      renderPrice("amaterasu");
-      renderPrice("tsukuyomi");
-      renderSlots("amaterasu", dataA.slots || []);
-      renderSlots("tsukuyomi", dataT.slots || []);
+      renderPrice("amaterasu", dataA);
+      renderPrice("tsukuyomi", dataT);
+      const closedMsg = d => (d && d.closed && d.message) ? d.message : "";
+      renderSlots("amaterasu", dataA.slots || [], closedMsg(dataA));
+      renderSlots("tsukuyomi", dataT.slots || [], closedMsg(dataT));
     })();
   }
 
@@ -877,7 +894,7 @@
     loadGuest();
     // この時点で枠を確保しておく（入力中に他の人へ取られないように）
     confirmGo.disabled = true;
-    fetch(`${API_BASE}/hold?start_at=${encodeURIComponent(pending.startIso)}&team=${encodeURIComponent(pending.team || "")}&plan=${planKey(pending.room, pending.isPlan180)}&people=${pending.people}${holdId ? "&prev=" + holdId : ""}${utmParam}`)
+    fetch(`${API_BASE}/hold?start_at=${encodeURIComponent(pending.startIso)}&team=${encodeURIComponent(pending.team || "")}&plan=${planKey(pending.room, pending.isPlan180)}&people=${pending.people}${holdId ? "&prev=" + holdId : ""}${utmParam}${keyQ}`)
       .then(r => r.json())
       .then(d => {
         confirmGo.disabled = false;
@@ -962,6 +979,7 @@
         plan, people: p.people, start_at: p.startIso, team: p.team || "",
         name, last_name: lastName, first_name: firstName, tel: telSend, email, addr, note, zip, hold: holdId || "", utm: utmTag, ref: refTag, fu: srcParams.fu, fr: srcParams.fr, lu: srcParams.lu, lr: srcParams.lr, terms: "1"
       });
+      if(NOGIKU_KEY && isNenmatsu(selectedDate)) q.set("key", NOGIKU_KEY);   // 年末年始の試運転
       const r = await fetch(`${API_BASE}/book`, { method: "POST", body: q });
       const data = await r.json();
       if(data && data.ok && data.url){

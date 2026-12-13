@@ -1011,6 +1011,15 @@
   // ---- 予約API（本物の空き状況・決済ページ） ----
   const API_BASE = "https://api.nogikusauna.com";
 
+  // ---- 年末年始の特別料金（2026-12追加） ----
+  //   期間中の料金はサーバー（Squareの年末年始サービス）から受け取って表示する。期間中は270分貸切＋喫茶室を売らない
+  //   試運転：管理画面と同じ合言葉（?key=）を付けて開くと、14日より先の年末年始の日も選べる
+  const NENMATSU_FROM = "2026-12-28", NENMATSU_TO = "2027-01-03";
+  function isNenmatsu(ds){ return !!ds && ds >= NENMATSU_FROM && ds <= NENMATSU_TO; }
+  const NOGIKU_KEY = (function(){ try{ return new URLSearchParams(location.search).get("key") || ""; }catch(e){ return ""; } })();
+  const keyQ = NOGIKU_KEY ? "&key=" + encodeURIComponent(NOGIKU_KEY) : "";
+  let nenPrice = {};   // 年末年始の料金（部屋ごと）。日付・人数を選ぶたびに入れ直す
+
   // ---- 流入元の印（?utm=◯◯）を覚えておく ----
   //   ページの最初で、印を30日間スマホに覚えさせている（nogiku_src）。
   //   報酬の判定に使う印：インフルエンサー（pr_〜）の印 → なければ最後に押したリンクの印 → なければ今回来た場所
@@ -1158,7 +1167,10 @@
   const today = new Date();
   today.setHours(0,0,0,0);
   let lastMonth = null;
-  for(let i=0; i<=14; i++){
+  const lastDayIndex = NOGIKU_KEY
+    ? Math.max(14, Math.round((new Date(NENMATSU_TO + "T00:00:00") - today) / 86400000))
+    : 14;
+  for(let i=0; i<=lastDayIndex; i++){
     const d = new Date(today);
     d.setDate(d.getDate() + i);
     const iso = toISO(d);
@@ -1218,6 +1230,21 @@
       let dataA = { slots: [] }, dataT = { slots: [] };
       let okA = false, okT = false;
       // 270分貸切＋喫茶室は平日だけ。土日祝は問い合わせずに案内を出す
+      nenPrice = {};
+      if(is270 && isNenmatsu(selectedDate)){
+        if(myToken !== searchToken) return;
+        loading.style.display = "none";
+        body.style.display = "block";
+        const tagN = document.getElementById("resultTag");
+        tagN.className = "result-tag weekend";
+        tagN.textContent = "270分貸切＋喫茶室 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        document.getElementById("priceAmaterasu").innerHTML = "";
+        document.getElementById("priceTsukuyomi").innerHTML = "";
+        const nenMsg270 = "年末年始（12月28日〜1月3日）は、このプランはお休みです。120分貸切または180分旅館をお選びください。";
+        renderSlots("amaterasu", [], "270", false, nenMsg270);
+        renderSlots("tsukuyomi", [], "270", false, nenMsg270);
+        return;
+      }
       if(is270 && judgeType(selectedDate) === "weekend"){
         if(myToken !== searchToken) return;
         loading.style.display = "none";
@@ -1234,7 +1261,7 @@
       try {
         const slotUrl = room => is270
           ? `${API_BASE}/slots270?plan=kissa270_${room}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`
-          : `${API_BASE}/slots?plan=${planKey(room, isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}`;
+          : `${API_BASE}/slots?plan=${planKey(room, isPlan180)}&people=${selectedNum}&date=${selectedDate}${nogikuHoldMine()}${keyQ}`;
         const [ra, rt] = await Promise.all([
           fetch(slotUrl("amaterasu")),
           fetch(slotUrl("tsukuyomi"))
@@ -1254,7 +1281,16 @@
       body.style.display = "block";
 
       const tag = document.getElementById("resultTag");
-      if(is270){
+      const nenDay = !is270 && (dataA.nenmatsu || dataT.nenmatsu);
+      if(nenDay){
+        tag.className = "result-tag weekend";
+        tag.textContent = (isPlan180 ? "180分旅館 ・ " : "") + "年末年始料金 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
+        const nenHtml = d => (d && d.price != null) ? `<span class="now">¥${Number(d.price).toLocaleString()}</span>` : "";
+        if(dataA && dataA.price != null) nenPrice.amaterasu = Number(dataA.price);
+        if(dataT && dataT.price != null) nenPrice.tsukuyomi = Number(dataT.price);
+        document.getElementById("priceAmaterasu").innerHTML = nenHtml(dataA);
+        document.getElementById("priceTsukuyomi").innerHTML = nenHtml(dataT);
+      } else if(is270){
         tag.className = "result-tag weekday";
         tag.textContent = "270分貸切＋喫茶室 ・ 平日限定 ・ " + fmtDate(selectedDate) + " ・ " + selectedNum + "名";
         const priceHtml = d => (d && d.price != null) ? `<span class="now">¥${Number(d.price).toLocaleString()}</span>` : "";
@@ -1278,8 +1314,11 @@
       const errT = !okT || !dataT || !Array.isArray(dataT.slots) || dataT.error;
       const mode = is270 ? "270" : isPlan180;
       const holidayMsg = "このプランは平日限定です。平日の日にちをお選びください。";
-      renderSlots("amaterasu", dataA.slots || [], mode, errA, is270 && dataA && dataA.holiday ? holidayMsg : "");
-      renderSlots("tsukuyomi", dataT.slots || [], mode, errT, is270 && dataT && dataT.holiday ? holidayMsg : "");
+      const nenMsg = "年末年始（12月28日〜1月3日）は、このプランはお休みです。120分貸切または180分旅館をお選びください。";
+      const noneFor = d => (d && d.closed && d.message) ? d.message
+        : (is270 && d && d.nenmatsu ? nenMsg : (is270 && d && d.holiday ? holidayMsg : ""));
+      renderSlots("amaterasu", dataA.slots || [], mode, errA, noneFor(dataA));
+      renderSlots("tsukuyomi", dataT.slots || [], mode, errT, noneFor(dataT));
     })();
   }
 
@@ -1486,7 +1525,7 @@
     confirmGo.disabled = true;
     const holdPath = pending.is270 ? "/hold270" : "/hold";
     const holdPlan = pending.is270 ? "kissa270_" + pending.room : planKey(pending.room, pending.isPlan180);
-    fetch(`${API_BASE}${holdPath}?start_at=${encodeURIComponent(pending.startIso)}&team=${encodeURIComponent(pending.team || "")}&plan=${holdPlan}&people=${pending.people}${holdId ? "&prev=" + holdId : ""}${utmParam}`)
+    fetch(`${API_BASE}${holdPath}?start_at=${encodeURIComponent(pending.startIso)}&team=${encodeURIComponent(pending.team || "")}&plan=${holdPlan}&people=${pending.people}${holdId ? "&prev=" + holdId : ""}${utmParam}${keyQ}`)
       .then(r => r.json())
       .then(d => {
         confirmGo.disabled = false;
@@ -1579,7 +1618,8 @@
         name, last_name: lastName, first_name: firstName, tel: telSend, email, addr, note, zip, hold: holdId || "", utm: utmTag, ref: refTag, fu: srcParams.fu, fr: srcParams.fr, lu: srcParams.lu, lr: srcParams.lr, terms: "1"
       });
       if(pw) q.set("powder", pw);
-      if(POWDER_KEY && POWDER && POWDER.test) q.set("key", POWDER_KEY);   // 試運転：120分も¥10になる
+      if(POWDER_KEY && POWDER && POWDER.test) q.set("key", POWDER_KEY);   // 試運転：120分も¥10になる（年末年始の日は¥10にならない）
+      if(NOGIKU_KEY && isNenmatsu(selectedDate)) q.set("key", NOGIKU_KEY);   // 年末年始の試運転
       const r = await fetch(`${API_BASE}${p.is270 ? "/book270" : "/book"}`, { method: "POST", body: q });
       const data = await r.json();
       if(data && data.ok && data.url){
@@ -1611,8 +1651,10 @@
     return !!(POWDER && p && !p.is270 && !p.isPlan180 && Number(p.people) >= 1 && Number(p.people) <= (POWDER.max_people || 2));
   }
   function pwYen(n){ return "¥" + Number(n).toLocaleString(); }
+  function pwTest(){ return !!(POWDER && POWDER.test) && !isNenmatsu(selectedDate); }
   function pwBase(){
-    if(POWDER && POWDER.test) return 10;   // 試運転：120分は「【テスト】120分貸切 ¥10」
+    if(isNenmatsu(selectedDate) && pending && nenPrice[pending.room] != null) return nenPrice[pending.room];
+    if(pwTest()) return 10;   // 試運転：120分は「【テスト】120分貸切 ¥10」
     const t = judgeType(selectedDate) === "weekend" ? "weekend" : "weekday";
     return (PRICING[t][pending.people] || {}).current || 0;
   }
@@ -1620,7 +1662,7 @@
     const k = (document.querySelector('input[name="pw"]:checked') || {}).value || "none";
     document.querySelectorAll(".pw-opt").forEach(el => el.classList.toggle("on", el.dataset.k === k));
     const n = Number(pending.people), base = pwBase();
-    let html = `<div class="r"><span>${POWDER && POWDER.test ? "【テスト】" : ""}120分貸切（${n}名）</span><span>${pwYen(base)}</span></div>`;
+    let html = `<div class="r"><span>${pwTest() ? "【テスト】" : ""}120分貸切${isNenmatsu(selectedDate) ? "（年末年始）" : ""}（${n}名）</span><span>${pwYen(base)}</span></div>`;
     let total = base;
     if(POWDER && POWDER[k]){ const add = POWDER[k].price * n; total += add; html += `<div class="r"><span>${POWDER[k].name} × ${n}</span><span>${pwYen(add)}</span></div>`; }
     html += `<div class="r t"><span>お支払い合計</span><span>${pwYen(total)}</span></div>`;

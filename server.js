@@ -111,11 +111,85 @@ function isHolidayJST(isoUtc) {
   return dow === 0 || dow === 6 || HOLIDAYS_2026.has(ds) || SPECIAL_DAYS.has(ds);
 }
 // プラン＋人数＋日時 → 使うメニュー(variation)を決める
+//   ※年末年始（NENMATSU_FROM〜NENMATSU_TO）は平日も「土日祝用」を使う
+//     （Squareの勤務予定で、期間中は土日祝用のスタッフだけが勤務しているため）。
+//     ここで決まるのは「空きを調べる・予備で予約を入れる」ためのメニュー。
+//     お支払いの金額と予約に使うメニューは nenmatsuVariation で年末年始用に差し替える
 function pickVariation(plan, people, startAtUtc) {
   const m = MENU[plan];
   if (!m) return null;
-  const table = (m.holiday && isHolidayJST(startAtUtc)) ? m.holiday : m.weekday;
+  const table = (m.holiday && (isHolidayJST(startAtUtc) || isNenmatsu(startAtUtc))) ? m.holiday : m.weekday;
   return table[people] || null;
+}
+
+// ==========================================================================
+// 年末年始の特別料金（2026-12追加）
+//   ・期間中（日本時間の NENMATSU_FROM〜NENMATSU_TO）の120分・180分旅館は、
+//     Squareに登録した「年末年始」のサービス（オンライン予約OFF）で決済し、予約もそのサービスで入れる
+//       『天照』(年末年始) 120分貸切／『月読』(年末年始) 120分貸切
+//       180分旅館【天照】(年末年始)／180分旅館【月読】(年末年始)
+//     サービス名の「年末年始」「天照／月読」「120分／180分」と、種類名の「◯名」で見つける
+//   ・空きの確認は、今までのサービス（120分は土日祝用・180分旅館）で行う（今までと同じ動き）
+//   ・年末年始のサービスで予約を入れられなかった時だけ、今までのサービスで入れる（料金は年末年始で決済済み）
+//   ・年末年始のサービスが見つからない時は、期間中の予約を受け付けない（間違った料金で売らないため）
+//   ・期間中、270分貸切＋喫茶室は売らない
+//   ・NENMATSU_PUBLIC が false の間は、期間中の日は一般のお客様に売らない（「受付前」と表示）。
+//     管理画面と同じ合言葉（key）を付けた試運転だけ予約・決済ページまで進める
+// ==========================================================================
+const NENMATSU_PUBLIC = false;
+const NENMATSU_FROM = '2026-12-28';
+const NENMATSU_TO = '2027-01-03';
+const NENMATSU_LABEL = '年末年始（12月28日〜1月3日）';
+const NENMATSU_CLOSED_MSG = '年末年始（12月28日〜1月3日）のご予約は、まもなく受付を開始します。';
+function isNenmatsuDate(ds) { return typeof ds === 'string' && ds >= NENMATSU_FROM && ds <= NENMATSU_TO; }
+function isNenmatsu(isoUtc) {
+  if (!isoUtc || isNaN(new Date(isoUtc).getTime())) return false;
+  return isNenmatsuDate(jstDateStr(isoUtc));
+}
+function adminKeyOk(q) {
+  const k = config.ADMIN_KEY || '';
+  return k.length >= 16 && !!q && q.get('key') === k;
+}
+function nenmatsuAllowed(q) { return NENMATSU_PUBLIC || adminKeyOk(q); }
+// Squareに登録した年末年始のサービスを名前で探す（10分間覚えておく）
+//   戻り値：{ amaterasu120: { name, vars: { 1: { id, price } … } }, tsukuyomi120: {…}, ryokan180_amaterasu: {…}, ryokan180_tsukuyomi: {…} }
+let nenmatsuCache = null, nenmatsuCachedAt = 0;
+async function findNenmatsu() {
+  if (nenmatsuCache && Date.now() - nenmatsuCachedAt < 10 * 60000) return nenmatsuCache;
+  const out = {};
+  let cursor = '';
+  for (let page = 0; page < 20; page++) {
+    const r = await sq('GET', '/v2/catalog/list?types=ITEM' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    if (!r.ok) break;
+    (r.data.objects || []).forEach(o => {
+      const name = (o.item_data && o.item_data.name) || '';
+      if (o.is_deleted || name.indexOf('年末年始') === -1) return;
+      const room = name.indexOf('天照') !== -1 ? 'amaterasu' : (name.indexOf('月読') !== -1 ? 'tsukuyomi' : '');
+      const n = toHalfDigits(name);
+      const kind = n.indexOf('180分') !== -1 ? '180' : (n.indexOf('120分') !== -1 ? '120' : '');
+      if (!room || !kind) return;
+      const plan = kind === '180' ? 'ryokan180_' + room : room + '120';
+      const vars = {};
+      ((o.item_data && o.item_data.variations) || []).forEach(v => {
+        const vd = v.item_variation_data || {};
+        const m = toHalfDigits(vd.name || '').match(/([1-5])\s*名/);
+        if (m && !v.is_deleted && !vars[m[1]]) vars[m[1]] = { id: v.id, price: vd.price_money ? vd.price_money.amount : null };
+      });
+      if (!out[plan] || Object.keys(vars).length > Object.keys(out[plan].vars).length) out[plan] = { name, vars };
+    });
+    cursor = r.data.cursor || '';
+    if (!cursor) break;
+  }
+  if (Object.keys(out).length) { nenmatsuCache = out; nenmatsuCachedAt = Date.now(); }
+  return out;
+}
+// 期間中のお支払い・予約に使う年末年始のメニュー（見つからなければ null）
+async function nenmatsuVariation(plan, people) {
+  const cat = await findNenmatsu().catch(() => ({}));
+  const it = cat[plan];
+  const v = it && it.vars[String(people)];
+  if (!v || !v.id || v.price == null) return null;
+  return { id: v.id, price: v.price, name: it.name };
 }
 
 // ==========================================================================
@@ -635,7 +709,7 @@ async function createBookingFromHold(h) {
       location_id: locId,
       start_at: h.start_at,
       customer_note: h.note || '',
-      seller_note: 'Webサイト予約【決済済み】' + h.label + ' ' + h.people + '名'
+      seller_note: 'Webサイト予約【決済済み】' + (h.nenmatsu ? '【年末年始料金】' : '') + h.label + ' ' + h.people + '名'
         + (h.powder ? ' 【パウダールーム利用あり（' + h.people + '名）：' + h.powder.name + '】' : '')
         + (h.powderTest ? '【試運転】' : '')
         + ' / ' + h.name + '様 / TEL:' + h.tel
@@ -682,6 +756,18 @@ async function createBookingFromHold(h) {
           await new Promise(r => setTimeout(r, 5000));
           br = await sq('POST', '/v2/bookings', { idempotency_key: 'bk-' + h.id + '-r3', booking });
         }
+      }
+    }
+    // 年末年始：年末年始のサービス（オンライン予約OFF）で入れられなかった時は、
+    //   空きを確認した今までのサービスで入れ直す（お支払いは年末年始の料金で済んでいる）
+    if (!br.ok && h.nenmatsu && h.baseVariation && h.baseVariation !== h.variation) {
+      console.error('[年末年始] 年末年始のサービスで予約できなかったため、今までのサービスで入れ直します:', JSON.stringify(br.data.errors || br.data).slice(0, 300));
+      const cb = await sq('GET', '/v2/catalog/object/' + h.baseVariation);
+      const bver = cb.data.object && cb.data.object.version;
+      if (bver) {
+        booking.appointment_segments = [{ team_member_id: h.team, service_variation_id: h.baseVariation, service_variation_version: bver }];
+        booking.seller_note = booking.seller_note.replace('【年末年始料金】', '【年末年始料金・決済済み（カレンダーは通常メニューで登録）】');
+        br = await sq('POST', '/v2/bookings', { idempotency_key: 'bk-' + h.id + '-base', booking });
       }
     }
     if (br.ok) {
@@ -2325,7 +2411,21 @@ const server = http.createServer((req, res) => {
     const noonUtc = date + 'T03:00:00Z'; // その日の正午(JST)で平日/休日を判定
     const variation = pickVariation(plan, people, noonUtc);
     if (!variation) { res.statusCode = 400; res.end(JSON.stringify({ error: 'unknown plan/people' })); return; }
+    const nenDay = isNenmatsuDate(date);
+    if (nenDay && !nenmatsuAllowed(q)) {   // 年末年始：公開前は一般のお客様に売らない
+      res.end(JSON.stringify({ holiday: isHolidayJST(noonUtc), nenmatsu: true, closed: true, message: NENMATSU_CLOSED_MSG, slots: [] }));
+      return;
+    }
     (async () => {
+      let nenVar = null;
+      if (nenDay) {
+        nenVar = await nenmatsuVariation(plan, people);
+        if (!nenVar) {   // 年末年始のサービスが見つからない → 間違った料金で売らないよう、枠を出さない
+          res.end(JSON.stringify({ holiday: isHolidayJST(noonUtc), nenmatsu: true, closed: true,
+            message: '年末年始のご予約は、ただいま準備中です。お手数ですが、お電話（080-3224-3372）でお問い合わせください。', slots: [] }));
+          return;
+        }
+      }
       const dayStart = new Date(date + 'T00:00:00+09:00').getTime();
       const dayEnd = new Date(date + 'T23:59:59+09:00').getTime();
       const now = Date.now();
@@ -2367,6 +2467,8 @@ const server = http.createServer((req, res) => {
       res.end(JSON.stringify({
         status: r.status,
         holiday: isHolidayJST(noonUtc),
+        nenmatsu: nenDay || undefined,
+        price: nenVar ? nenVar.price : undefined,
         variation_id: variation,
         errors: r.data.errors || null,
         slots
@@ -2388,6 +2490,9 @@ const server = http.createServer((req, res) => {
     if (!MENU[q.get('plan')] || !(holdPeople >= 1 && holdPeople <= 10) || isNaN(new Date(startAt).getTime())
         || !/^[A-Za-z0-9_-]{1,64}$/.test(team)) {
       res.statusCode = 400; res.end(JSON.stringify({ ok: false })); return;
+    }
+    if (isNenmatsu(startAt) && !nenmatsuAllowed(q)) {
+      res.end(JSON.stringify({ ok: false, message: NENMATSU_CLOSED_MSG })); return;
     }
 
     let list = loadPending();
@@ -2965,6 +3070,7 @@ const server = http.createServer((req, res) => {
           const v = cat[room] && cat[room].vars[people];
           const base = { ok: true, holiday: isHolidayJST(date + 'T03:00:00Z'), price: v ? v.price : null, item: cat[room] ? cat[room].name : null, slots: [] };
           if (base.holiday) { send(200, base); return; }                  // 土日祝・特日は売らない
+          if (isNenmatsuDate(date)) { base.nenmatsu = true; send(200, base); return; }   // 年末年始は売らない
           const dayStart = new Date(date + 'T00:00:00+09:00').getTime();
           const dayEnd = new Date(date + 'T23:59:59+09:00').getTime();
           const now = Date.now();
@@ -3006,6 +3112,7 @@ const server = http.createServer((req, res) => {
       if (isNaN(new Date(startAt).getTime()) || !/^[A-Za-z0-9_-]{1,64}$/.test(team)) { send(400, { ok: false, message: '時間が正しくありません' }); return; }
       const s1 = new Date(startAt).toISOString();
       if (isHolidayJST(s1)) { send(400, { ok: false, message: 'このプランは平日のみです' }); return; }
+      if (isNenmatsu(s1)) { send(400, { ok: false, message: '年末年始（12月28日〜1月3日）は、このプランはお休みです' }); return; }
       if (KISSA270_STARTS[room].indexOf(jstParts(s1).time) === -1) { send(400, { ok: false, message: 'この時間からは4時間半をおとりできません' }); return; }
       const segTimes = kissa270Segs(s1);
       const nowMs = Date.now();
@@ -3190,10 +3297,13 @@ const server = http.createServer((req, res) => {
       const tel = telN.display;
       const variation = pickVariation(plan, people, startAt);
       if (!variation) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'プランを認識できませんでした' })); return; }
+      const nen = isNenmatsu(startAt);
+      if (nen && !nenmatsuAllowed(q)) { res.statusCode = 403; res.end(JSON.stringify({ ok: false, message: NENMATSU_CLOSED_MSG })); return; }
       // パウダールーム（追加オプション）：120分プラン・1〜2名だけ。人数分で固定
       const powderKind = q.get('powder') || '';
       // 試運転（合言葉付き・公開前）の120分のご予約は、追加しない場合も含めて、120分の行を¥10にする（誤って本当の料金を払わないように）
-      const powderTest = !POWDER_PUBLIC && powderKeyOk(q) && !!POWDER_PLANS[plan];
+      //   ※年末年始の日は¥10にしない（年末年始の料金が正しく出るかを確かめるため）
+      const powderTest = !POWDER_PUBLIC && powderKeyOk(q) && !!POWDER_PLANS[plan] && !nen;
       if (powderKind) {
         if (powderKind !== 'room' && powderKind !== 'set') { res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'オプションが正しくありません' })); return; }
         if (!POWDER_PUBLIC && !powderKeyOk(q)) { res.statusCode = 403; res.end(JSON.stringify({ ok: false, message: 'このオプションは、まだお申し込みいただけません。' })); return; }
@@ -3215,6 +3325,14 @@ const server = http.createServer((req, res) => {
   
       (async () => {
         const locId = await getLocationId();
+        // 年末年始：お支払い・予約は年末年始のサービスで（見つからなければ受け付けない）
+        let nenVar = null;
+        if (nen) {
+          nenVar = await nenmatsuVariation(plan, people);
+          if (!nenVar) { res.end(JSON.stringify({ ok: false, message: '年末年始のご予約は、ただいま準備中です。お手数ですが、お電話（080-3224-3372）でお問い合わせください。' })); return; }
+        }
+        const payVariation = nenVar ? nenVar.id : variation;
+        const planLabel = nenVar ? nenVar.name : MENU[plan].label;
   
         // Square側でまだ空いているか、念のため直前に確認（前後1時間の幅で照合）
         const t0 = new Date(startAt).getTime();
@@ -3284,7 +3402,7 @@ const server = http.createServer((req, res) => {
   
         const lineItems = [{
           quantity: '1',
-          catalog_object_id: variation,
+          catalog_object_id: payVariation,
           // 取引一覧でお客様名がすぐ分かるようにする（返金時に探しやすくするため）
           note: (name ? name + '様 ' : '') + when.slice(5) + ' ' + people + '名'
         }];
@@ -3310,7 +3428,7 @@ const server = http.createServer((req, res) => {
             ask_for_shipping_address: false
           },
           pre_populated_data: Object.keys(prefill).length ? prefill : undefined,
-          payment_note: name + '様 ' + MENU[plan].label + ' ' + people + '名 ' + when + '(JST)' + (powder ? ' ＋' + powder.name + '×' + people : '')
+          payment_note: name + '様 ' + planLabel + ' ' + people + '名 ' + when + '(JST)' + (powder ? ' ＋' + powder.name + '×' + people : '')
         };
         const pr = await sq('POST', '/v2/online-checkout/payment-links', linkBody);
         let link = pr.data.payment_link || {};
@@ -3337,8 +3455,9 @@ const server = http.createServer((req, res) => {
           // 予約し直し（前の決済ページがあった）なら、新しい決済ページのために10分を数え直す
           id: holdId, created_at: (prevHold && !oldMine) ? prevHold.created_at : Date.now(),
           order_id: link.order_id, link_id: link.id,
-          plan, people, start_at: startAt, team, variation,
-          label: MENU[plan].label,
+          plan, people, start_at: startAt, team, variation: payVariation,
+          baseVariation: nenVar ? variation : undefined, nenmatsu: nenVar ? true : undefined,
+          label: planLabel,
           powder: powder || undefined, powderTest: powderTest || undefined,
           name, lastName, firstName, tel, telE164, email, addr, zip, note,
           terms_agreed_at: jstNow(),
