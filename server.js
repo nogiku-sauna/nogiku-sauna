@@ -141,7 +141,11 @@ const NENMATSU_FROM = '2026-12-28';
 const NENMATSU_TO = '2027-01-03';
 const NENMATSU_LABEL = '年末年始（12月28日〜1月3日）';
 const NENMATSU_CLOSED_MSG = '年末年始（12月28日〜1月3日）のご予約は、まもなく受付を開始します。';
+// 試運転用の日（2026-12-13追加）：合言葉付きの時だけ、この日も年末年始あつかいにし、決済は¥10にする
+//   （お客様には、この日はいつもどおりの料金）。公開（スイッチON）の時に空にする
+const NENMATSU_TEST_DAYS = ['2026-12-20'];
 function isNenmatsuDate(ds) { return typeof ds === 'string' && ds >= NENMATSU_FROM && ds <= NENMATSU_TO; }
+function isNenmatsuTestDay(ds, q) { return NENMATSU_TEST_DAYS.indexOf(ds) !== -1 && adminKeyOk(q); }
 function isNenmatsu(isoUtc) {
   if (!isoUtc || isNaN(new Date(isoUtc).getTime())) return false;
   return isNenmatsuDate(jstDateStr(isoUtc));
@@ -711,7 +715,7 @@ async function createBookingFromHold(h) {
       customer_note: h.note || '',
       seller_note: 'Webサイト予約【決済済み】' + (h.nenmatsu ? '【年末年始料金】' : '') + h.label + ' ' + h.people + '名'
         + (h.powder ? ' 【パウダールーム利用あり（' + h.people + '名）：' + h.powder.name + '】' : '')
-        + (h.powderTest ? '【試運転】' : '')
+        + (h.powderTest || h.nenTest ? '【試運転】' : '')
         + ' / ' + h.name + '様 / TEL:' + h.tel
         + (h.email ? ' / ' + h.email : '') + (h.addr ? ' / ご住所:' + h.addr : '')
         + ' / 規約・キャンセルポリシー同意:済(' + (h.terms_agreed_at || '日時不明') + ')',
@@ -2411,7 +2415,7 @@ const server = http.createServer((req, res) => {
     const noonUtc = date + 'T03:00:00Z'; // その日の正午(JST)で平日/休日を判定
     const variation = pickVariation(plan, people, noonUtc);
     if (!variation) { res.statusCode = 400; res.end(JSON.stringify({ error: 'unknown plan/people' })); return; }
-    const nenDay = isNenmatsuDate(date);
+    const nenDay = isNenmatsuDate(date) || isNenmatsuTestDay(date, q);
     if (nenDay && !nenmatsuAllowed(q)) {   // 年末年始：公開前は一般のお客様に売らない
       res.end(JSON.stringify({ holiday: isHolidayJST(noonUtc), nenmatsu: true, closed: true, message: NENMATSU_CLOSED_MSG, slots: [] }));
       return;
@@ -3297,7 +3301,8 @@ const server = http.createServer((req, res) => {
       const tel = telN.display;
       const variation = pickVariation(plan, people, startAt);
       if (!variation) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, message: 'プランを認識できませんでした' })); return; }
-      const nen = isNenmatsu(startAt);
+      const nenTest = !isNenmatsu(startAt) && isNenmatsuTestDay(jstDateStr(startAt), q);   // 試運転の日（¥10）
+      const nen = isNenmatsu(startAt) || nenTest;
       if (nen && !nenmatsuAllowed(q)) { res.statusCode = 403; res.end(JSON.stringify({ ok: false, message: NENMATSU_CLOSED_MSG })); return; }
       // パウダールーム（追加オプション）：120分プラン・1〜2名だけ。人数分で固定
       const powderKind = q.get('powder') || '';
@@ -3413,6 +3418,11 @@ const server = http.createServer((req, res) => {
           powder = { kind: powderKind, name: pw.name, id: pw.id };
           lineItems.push({ quantity: String(people), catalog_object_id: pw.id });
         }
+        if (nenTest) {
+          // 年末年始の試運転の日：決済は¥10（Squareのカレンダーには本物の年末年始のサービスで予約を入れる）
+          lineItems[0] = { name: '【テスト】' + nenVar.name + ' ' + people + '名（本来¥' + Number(nenVar.price).toLocaleString('ja-JP') + '）',
+                           quantity: '1', base_price_money: { amount: 10, currency: 'JPY' }, note: lineItems[0].note };
+        }
         if (powderTest) {
           // 試運転：120分の行は、Squareのサービスを変えずに、その場だけの「【テスト】120分貸切 ¥10」にする
           lineItems[0] = { name: '【テスト】120分貸切', quantity: '1', base_price_money: { amount: 10, currency: 'JPY' }, note: lineItems[0].note };
@@ -3456,7 +3466,7 @@ const server = http.createServer((req, res) => {
           id: holdId, created_at: (prevHold && !oldMine) ? prevHold.created_at : Date.now(),
           order_id: link.order_id, link_id: link.id,
           plan, people, start_at: startAt, team, variation: payVariation,
-          baseVariation: nenVar ? variation : undefined, nenmatsu: nenVar ? true : undefined,
+          baseVariation: nenVar ? variation : undefined, nenmatsu: nenVar ? true : undefined, nenTest: nenTest || undefined,
           label: planLabel,
           powder: powder || undefined, powderTest: powderTest || undefined,
           name, lastName, firstName, tel, telE164, email, addr, zip, note,

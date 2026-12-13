@@ -463,7 +463,8 @@
   //   期間中の料金はサーバー（Squareの年末年始サービス）から受け取って表示する
   //   試運転：管理画面と同じ合言葉（?key=）を付けて開くと、14日より先の年末年始の日も選べる
   const NENMATSU_FROM = "2026-12-28", NENMATSU_TO = "2027-01-03";
-  function isNenmatsu(ds){ return !!ds && ds >= NENMATSU_FROM && ds <= NENMATSU_TO; }
+  const NENMATSU_TEST_DAYS = ["2026-12-20"];   // 試運転の日（合言葉付きの時だけ年末年始あつかい・¥10）。公開時に空にする
+  function isNenmatsu(ds){ return !!ds && ((ds >= NENMATSU_FROM && ds <= NENMATSU_TO) || (!!NOGIKU_KEY && NENMATSU_TEST_DAYS.includes(ds))); }
   const NOGIKU_KEY = (function(){ try{ return new URLSearchParams(location.search).get("key") || ""; }catch(e){ return ""; } })();
   const keyQ = NOGIKU_KEY ? "&key=" + encodeURIComponent(NOGIKU_KEY) : "";
 
