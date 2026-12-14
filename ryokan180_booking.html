@@ -260,6 +260,17 @@
   .gal-bottom{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 16px 22px;color:#fff;}
   .gal-nav{width:44px;height:44px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:transparent;color:#fff;font-size:20px;cursor:pointer;}
   .gal-count{font-size:13px;min-width:56px;text-align:center;}
+  /* 年末年始の特別料金（2026-12追加）：日付の赤字と、日付を選んだ時の帯 */
+  .day-chip.nen .num{color:#a3122a;}
+  .day-chip.nen.selected{background:#a3122a;border-color:#a3122a;}
+  .day-chip.nen.selected .num{color:#fff;}
+  .nen-banner{display:none;margin:0 0 14px;padding:14px 16px;border-radius:10px;background:#8f0f24;border:1.5px solid #c9a24a;color:#fff;text-align:center;}
+  .nen-banner.show{display:block;animation:nenIn .5s ease-out;}
+  .nen-banner .nen-en{font-size:10.5px;letter-spacing:.24em;color:#e6c77a;font-weight:700;}
+  .nen-banner .nen-ttl{font-family:var(--font-display, serif);font-size:19px;font-weight:700;margin:4px 0 2px;letter-spacing:.06em;color:#fff;}
+  .nen-banner .nen-rule{height:1px;width:56%;margin:7px auto;background:#c9a24a;}
+  .nen-banner .nen-txt{font-size:12px;color:#f3e6c4;line-height:1.7;}
+  @keyframes nenIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
 </style>
 <script>/* どこから来たかの印を30日間覚える（pr_で始まる印＝インフルエンサーは、ほかの印では上書きしない） */try{(function(){var D=30*864e5,n=Date.now(),K="nogiku_src",s={},L=null;try{L=window.localStorage;s=JSON.parse(L.getItem(K)||"{}")||{};}catch(e){s={};}["first","last","inf","utm"].forEach(function(k){if(!s[k]||!(n-s[k].t<D))delete s[k];});var u=(new URLSearchParams(location.search).get("utm")||"").slice(0,60),r=document.referrer||"";if(r.indexOf(location.hostname)>=0||/square\.site|square\.link|squareup\.com/i.test(r))r="";r=r.slice(0,300);if(u){sessionStorage.setItem("nogiku_utm",u);s.utm={u:u,t:n};if(/^pr_/i.test(u))s.inf={u:u,t:n};}if(r&&!sessionStorage.getItem("nogiku_ref"))sessionStorage.setItem("nogiku_ref",r);var fresh=!sessionStorage.getItem("nogiku_touch");if(fresh||u){sessionStorage.setItem("nogiku_touch","1");var tc={u:u,r:u?"":(r||sessionStorage.getItem("nogiku_ref")||""),t:n};s.last=tc;if(!s.first)s.first=tc;}if(L)L.setItem(K,JSON.stringify(s));})();}catch(e){}</script>
 <script>/* サイトに来た人を数える：s＝この画面を開いてから閉じるまでで1回、u＝その日の1人目（端末に日付だけ残す。残せない時は画面ごとに数える） */try{(function(){if(location.protocol!=="https:")return;var S=sessionStorage,ns=!S.getItem("nogiku_visit"),d=new Date(Date.now()+324e5).toISOString().slice(0,10),nd=ns;try{var L=window.localStorage;nd=L.getItem("nogiku_day")!==d;if(nd)L.setItem("nogiku_day",d);}catch(e){nd=ns;}if(!ns&&!nd)return;if(ns)S.setItem("nogiku_visit","1");var vq=new URLSearchParams(location.search),vr=document.referrer||"";if(vr.indexOf(location.hostname)>=0)vr="";var vp=new URLSearchParams({utm:vq.get("utm")||S.getItem("nogiku_utm")||"",ref:(vr||S.getItem("nogiku_ref")||"").slice(0,300),s:ns?"1":"0",u:nd?"1":"0"});fetch("https://api.nogikusauna.com/visit?"+vp.toString(),{mode:"no-cors",keepalive:true}).catch(function(){});})();}catch(e){}</script>
@@ -310,6 +321,12 @@
   </div>
 
   <div id="resultArea">
+    <div class="nen-banner" id="nenBanner">
+      <div class="nen-en">NEW YEAR SPECIAL</div>
+      <div class="nen-ttl">年末年始特別料金</div>
+      <div class="nen-rule"></div>
+      <div class="nen-txt">12月28日〜1月3日は、特別料金でのご案内です</div>
+    </div>
     <div class="loading" id="loadingMsg">空き状況を確認しています…</div>
     <div id="resultBody" style="display:none;">
       <div class="result-tag" id="resultTag"></div>
@@ -634,6 +651,7 @@
     chip.className = "day-chip";
     const isClosed = CLOSED_DAYS.includes(iso);
     if(isClosed) chip.classList.add("closed");
+    if(iso >= NENMATSU_FROM && iso <= NENMATSU_TO) chip.classList.add("nen");   // 年末年始は日付を赤字に
     chip.innerHTML = `<div class="wd">${wd}</div><div class="num">${d.getDate()}</div>`;
     chip.addEventListener("click", () => {
       if(isClosed) return;
@@ -708,6 +726,7 @@
     resultArea.style.display = "block";
     loading.style.display = "block";
     body.style.display = "none";
+    document.getElementById("nenBanner").classList.toggle("show", isNenmatsu(selectedDate));   // 年末年始の帯
     if(!hasShownOnce){
       resultArea.scrollIntoView({behavior:"smooth", block:"start"});
       hasShownOnce = true;

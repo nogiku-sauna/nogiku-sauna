@@ -668,6 +668,18 @@
     box-shadow:0 14px 34px rgba(223,87,29,.4);
   }
   a[href^="tel:"],a[href^="mailto:"]{color:inherit;text-decoration:underline;text-underline-offset:2px;}
+  /* 年末年始の特別料金（2026-12追加） */
+  .block.nenmatsu{border:1px solid #b8943f;background:#fffdf6;}
+  .nen-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px;}
+  .nen-head h3{margin:0;color:#7a5a1a;}
+  .nen-head .nen-days{font-size:12px;font-weight:700;color:#7a5a1a;white-space:nowrap;}
+  .nen-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .nen-table th{font-size:11px;font-weight:700;color:var(--sub);text-align:right;padding:4px 2px;border-bottom:1px solid #e6d8b8;}
+  .nen-table th:first-child{text-align:left;}
+  .nen-table td{text-align:right;font-weight:800;padding:6px 4px;border-bottom:1px solid #efe4cb;white-space:nowrap;}
+  .nen-table td:first-child{text-align:left;font-weight:700;white-space:normal;}
+  .nen-table tr:last-child td{border-bottom:none;}
+  .block.nenmatsu p.nen-note{font-size:11.5px;margin:6px 0 0;}
 </style>
 <script>/* どこから来たかの印を30日間覚える（pr_で始まる印＝インフルエンサーは、ほかの印では上書きしない） */try{(function(){var D=30*864e5,n=Date.now(),K="nogiku_src",s={},L=null;try{L=window.localStorage;s=JSON.parse(L.getItem(K)||"{}")||{};}catch(e){s={};}["first","last","inf","utm"].forEach(function(k){if(!s[k]||!(n-s[k].t<D))delete s[k];});var u=(new URLSearchParams(location.search).get("utm")||"").slice(0,60),r=document.referrer||"";if(r.indexOf(location.hostname)>=0||/square\.site|square\.link|squareup\.com/i.test(r))r="";r=r.slice(0,300);if(u){sessionStorage.setItem("nogiku_utm",u);s.utm={u:u,t:n};if(/^pr_/i.test(u))s.inf={u:u,t:n};}if(r&&!sessionStorage.getItem("nogiku_ref"))sessionStorage.setItem("nogiku_ref",r);var fresh=!sessionStorage.getItem("nogiku_touch");if(fresh||u){sessionStorage.setItem("nogiku_touch","1");var tc={u:u,r:u?"":(r||sessionStorage.getItem("nogiku_ref")||""),t:n};s.last=tc;if(!s.first)s.first=tc;}if(L)L.setItem(K,JSON.stringify(s));})();}catch(e){}</script>
 <script>/* サイトに来た人を数える：s＝この画面を開いてから閉じるまでで1回、u＝その日の1人目（端末に日付だけ残す。残せない時は画面ごとに数える） */try{(function(){if(location.protocol!=="https:")return;var S=sessionStorage,ns=!S.getItem("nogiku_visit"),d=new Date(Date.now()+324e5).toISOString().slice(0,10),nd=ns;try{var L=window.localStorage;nd=L.getItem("nogiku_day")!==d;if(nd)L.setItem("nogiku_day",d);}catch(e){nd=ns;}if(!ns&&!nd)return;if(ns)S.setItem("nogiku_visit","1");var vq=new URLSearchParams(location.search),vr=document.referrer||"";if(vr.indexOf(location.hostname)>=0)vr="";var vp=new URLSearchParams({utm:vq.get("utm")||S.getItem("nogiku_utm")||"",ref:(vr||S.getItem("nogiku_ref")||"").slice(0,300),s:ns?"1":"0",u:nd?"1":"0"});fetch("https://api.nogikusauna.com/visit?"+vp.toString(),{mode:"no-cors",keepalive:true}).catch(function(){});})();}catch(e){}</script>
@@ -776,6 +788,18 @@
         <tr><td style="padding:9px 4px;border-bottom:1px solid var(--line);">4名</td><td style="padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;font-weight:800;">¥18,000</td></tr>
         <tr><td style="padding:9px 4px;">5名</td><td style="padding:9px 4px;text-align:right;font-weight:800;">¥20,000</td></tr>
       </table>
+    </div>
+    <div class="block nenmatsu">
+      <div class="nen-head"><h3>年末年始特別料金</h3><span class="nen-days">12/28〜1/3</span></div>
+      <table class="nen-table">
+        <tr><th>人数</th><th>120分</th><th>180分旅館</th></tr>
+        <tr><td>1名</td><td>¥8,000</td><td>¥9,000</td></tr>
+        <tr><td>2名</td><td>¥12,000</td><td>¥14,000</td></tr>
+        <tr><td>3名</td><td>¥15,000</td><td>¥18,000</td></tr>
+        <tr><td>4名</td><td>¥18,000</td><td>¥22,000</td></tr>
+        <tr><td>5名</td><td>¥20,000</td><td>¥25,000</td></tr>
+      </table>
+      <p class="nen-note">税込。期間中は、平日・土日祝にかかわらず毎日この料金です。</p>
     </div>
     <div class="block">
       <h3>レンタル品</h3>
